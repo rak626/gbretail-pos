@@ -12,7 +12,7 @@ import { useOnlineStore } from "@/store/onlineStore";
 import { useReceiptShop } from "@/hooks/useReceiptShop";
 import { useReceiptMeta } from "@/hooks/useReceiptMeta";
 import { OFFLINE_REASON } from "@/hooks/useOfflineBlock";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -357,11 +357,6 @@ export default function PaymentModal() {
       <DialogContent className="sm:max-w-[600px] p-0 gap-0 overflow-hidden max-h-[90vh] overflow-y-auto">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle className="text-[17px]">{pickupOrder ? `Collect pickup payment · ${pickupOrder.orderNumber}` : "Payment"}</DialogTitle>
-          <DialogDescription className="text-[13px]">
-            {pickupOrder
-              ? "Frozen online total — settles the same order, no new bill, no stock change."
-              : "Choose payment method — order will be auto-saved"}
-          </DialogDescription>
         </DialogHeader>
 
         <div className="px-6 pb-6 space-y-4">
@@ -460,7 +455,6 @@ export default function PaymentModal() {
             >
               {saving ? "Saving…" : offline ? "Queue khata offline" : `Add to Ledger — ${formatINR(grandTotal)}`}
             </Button>
-            <div className="text-[10px] text-muted-foreground text-center">Shown in Ledger → Due Today on due date</div>
           </div>
 
               <Separator />

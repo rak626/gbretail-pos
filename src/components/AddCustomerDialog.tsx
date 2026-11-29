@@ -4,12 +4,11 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { createCustomer, fetchCustomers } from "@/lib/api";
 import type { Customer } from "@/db/database";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Kbd } from "@/components/ui/kbd";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import { Phone, User, Clock3, Loader2, Check } from "lucide-react";
 
@@ -271,9 +270,6 @@ export default function AddCustomerDialog() {
           <DialogTitle className="text-[16px] flex items-center gap-2">
             <User className="w-4 h-4 text-primary" /> {selected ? "Customer Selected" : "Select Customer"}
           </DialogTitle>
-          <DialogDescription className="text-[13px]">
-            Type name to search — suggestions appear instantly. Select existing or create new.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="px-6 pb-6 space-y-4">
@@ -365,22 +361,18 @@ export default function AddCustomerDialog() {
                         <div className="text-sm text-muted-foreground">
                           No matching customers for &ldquo;{name || phone}&rdquo;
                         </div>
-                        <div className="text-xs text-muted-foreground mt-1">A new customer will be created with this name</div>
                       </CommandEmpty>
                     )}
                   </CommandList>
                 </Command>
               </div>
             )}
-            {!showSuggest && name.trim().length > 0 && name.trim().length < 2 && (
-              <p className="text-[11px] text-muted-foreground">Type at least 2 characters to search</p>
-            )}
           </div>
 
           {/* Phone */}
           <div className="space-y-2">
             <Label htmlFor="customer-phone" className="text-[13px] font-semibold">
-              Phone <span className="text-muted-foreground font-normal">(optional, searchable)</span>
+              Phone
             </Label>
             <Input
               ref={phoneRef}
@@ -395,7 +387,6 @@ export default function AddCustomerDialog() {
               disabled={saving}
               autoComplete="off"
             />
-            <p className="text-[10px] text-muted-foreground">Search works by name or phone • Due amount shown in suggestions</p>
           </div>
 
           {/* Selected preview */}
@@ -420,18 +411,6 @@ export default function AddCustomerDialog() {
               <Badge variant="secondary" className="text-[11px]">
                 Existing
               </Badge>
-            </div>
-          )}
-
-          {!selected && name.trim() && (
-            <div className="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-xs text-amber-800 dark:bg-amber-950/30 dark:border-amber-900 dark:text-amber-200">
-              {suggestions.length === 0 ? (
-                <>
-                  New customer will be created: <span className="font-semibold">{name.trim()}</span> {phone ? `• ${phone}` : "(no phone)"}
-                </>
-              ) : (
-                <>Tip: <Kbd className="mx-0.5">↑</Kbd><Kbd className="mx-0.5">↓</Kbd> navigate • <Kbd className="mx-0.5">Enter</Kbd> selects, or keep typing to create new &ldquo;{name.trim()}&rdquo;</>
-              )}
             </div>
           )}
 

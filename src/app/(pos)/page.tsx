@@ -124,7 +124,6 @@ export default function Home() {
                 <div className="flex-1 flex items-center justify-center p-8">
                   <div className="max-w-sm w-full rounded-2xl border bg-card p-6 text-center">
                     <div className="font-semibold">No counter assigned</div>
-                    <div className="text-xs text-muted-foreground mt-1">Ask your shop owner to assign you a counter from Users, then sign in again.</div>
                   </div>
                 </div>
               ) : (

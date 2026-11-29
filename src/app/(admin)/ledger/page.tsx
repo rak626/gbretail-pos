@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
 import SearchBox from "@/components/SearchBox";
@@ -360,7 +360,6 @@ export default function LedgerPage() {
                   </Button>
                 ))}
                 <div className="flex-1 min-w-[12px]" />
-                <div className="text-[11px] text-muted-foreground hidden lg:block">Very simple khata — 7 / 15 / 1 month / custom</div>
               </div>
               <div className="flex gap-2">
                 <SearchBox placeholder="Search customer by name or phone..." leftIcon={<Search className="w-4 h-4" />} value={search} onValueChange={handleSearchImmediate} onSearch={handleSearchDebounced} onClear={handleClearSearch} onFocusSearch={(q) => { const t = q.trim(); if (t && t.length >= 2) handleSearchDebounced(t); }} inputRef={searchRef} variant="plain" />
@@ -471,10 +470,6 @@ export default function LedgerPage() {
               )}
             </CardContent>
           </Card>
-
-          <div className="text-[11px] text-muted-foreground text-center pb-2">
-            Tip: Due Today = khata where <span className="font-mono px-1 py-0.5 bg-muted rounded">dueDate = today</span>. Pending includes everything not yet settled. Very simple — no interest, no partials, no support burden.
-          </div>
         </div>
       </div>
 
@@ -483,7 +478,6 @@ export default function LedgerPage() {
         <DialogContent className="sm:max-w-[480px] p-0 gap-0 overflow-hidden">
           <DialogHeader className="p-5 pb-3">
             <DialogTitle className="text-sm flex items-center gap-2"><BookOpen className="w-4 h-4 text-primary" /> Add Khata — manual credit</DialogTitle>
-            <DialogDescription className="text-[11px]">E.g., ₹200 for 7 days. Pick customer, amount &amp; term. Due date auto-calculated.</DialogDescription>
           </DialogHeader>
           <div className="px-5 pb-5 space-y-3">
             {/* customer picker */}
@@ -532,7 +526,6 @@ export default function LedgerPage() {
                         ) : (
                           <CommandEmpty className="py-6 text-center">
                             <div className="text-sm text-muted-foreground">No customers for “{custQuery}”</div>
-                            <div className="text-xs text-muted-foreground mt-1">Enter name below to create new</div>
                           </CommandEmpty>
                         )}
                       </CommandList>
@@ -546,7 +539,6 @@ export default function LedgerPage() {
                   <Input value={manualPhone} onChange={(e) => setManualPhone(e.target.value.replace(/\D/g, "").slice(0, 10))} placeholder="Phone (10 digits)" className="h-8 text-xs font-mono" />
                 </div>
               )}
-              {!selectedCustomer && manualName.trim() && <div className="text-[11px] text-primary">New customer will be created: {manualName.trim()} {manualPhone ? `• ${manualPhone}` : ""}</div>}
             </div>
 
             <div className="space-y-1">

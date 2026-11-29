@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -103,9 +103,6 @@ export default function CustomerFormDialog({ open, onOpenChange, customer, onSav
           <DialogTitle className="text-sm flex items-center gap-2">
             <User className="w-4 h-4 text-primary" /> {isEdit ? "Edit Customer" : "Add Customer"}
           </DialogTitle>
-          <DialogDescription className="text-[11px]">
-            {isEdit ? "Update details — only name is required. Leave phone/email empty if not needed." : "Only name is required. Add phone/email/address if available."}
-          </DialogDescription>
         </DialogHeader>
 
         <div className="px-5 pb-4 space-y-3 overflow-y-auto flex-1 min-h-0">
@@ -136,7 +133,6 @@ export default function CustomerFormDialog({ open, onOpenChange, customer, onSav
           <div className="space-y-1">
             <Label className="text-[11px] font-semibold flex items-center gap-1"><Wallet className="w-3 h-3" /> Credit limit (₹) <span className="text-muted-foreground font-normal">(optional)</span></Label>
             <Input value={creditLimit} onChange={(e) => setCreditLimit(e.target.value.replace(/[^0-9.]/g, "").slice(0, 10))} placeholder="e.g., 5000 (leave empty = no limit)" inputMode="numeric" className="h-9 text-sm font-mono" />
-            <p className="text-[10px] text-muted-foreground">Max khata allowed before warning. Leave empty to skip.</p>
           </div>
 
           <div className="space-y-1">

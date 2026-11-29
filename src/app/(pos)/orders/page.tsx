@@ -388,7 +388,6 @@ export default function OrdersPage() {
               {error ? (
                 <div className="p-6 text-center">
                   <div className="text-sm text-destructive font-medium">{error}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Orders still print locally even if DB is offline.</div>
                   <Button variant="outline" size="sm" className="mt-3" onClick={() => load({ pageNum: page })}>Retry</Button>
                 </div>
               ) : orders.length === 0 && !loading ? (

@@ -8,7 +8,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -63,11 +62,6 @@ export default function HeldBillsDialog() {
               </Badge>
             )}
           </DialogTitle>
-          <DialogDescription>
-            {cartCount > 0
-              ? "Resume merges into the current cart."
-              : "Pick a bill to resume billing."}
-          </DialogDescription>
         </DialogHeader>
 
         {visible.length === 0 ? (
