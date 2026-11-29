@@ -22,15 +22,6 @@ describe("GB Retail brand assets", () => {
     expect(icon.height!).toBeGreaterThanOrEqual(512);
   });
 
-  it("ships a true 1-bit monochrome POS mark for thermal receipts", async () => {
-    const mono = await metadata("public/brand/pos-icon-mono.png");
-
-    expect(mono.format).toBe("png");
-    expect(mono.space).toBe("b-w");
-    expect(mono.channels).toBe(1);
-    expect(mono.hasAlpha).toBe(false);
-  });
-
   it("ships app icons at the sizes Next expects", async () => {
     const icon = await metadata("src/app/icon.png");
     const apple = await metadata("src/app/apple-icon.png");
