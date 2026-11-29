@@ -134,7 +134,6 @@ export default function LoginPage() {
             className="mx-auto h-auto w-full max-w-[280px]"
           />
           <h1 className="sr-only">GB Retail Login</h1>
-          <div className="text-xs text-muted-foreground">Multi-shop • Multi-counter • Email + Password</div>
           {process.env.NEXT_PUBLIC_SHOW_DEMO_CREDS === "1" && (
             <div className="text-[11px] text-muted-foreground/80">
               Demo: <span className="font-mono">super@gbretail.local / super123</span> • <span className="font-mono">owner1@shop.local / owner123</span> • <span className="font-mono">staff1@shop.local / staff123</span>
@@ -194,10 +193,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="text-[11px] text-muted-foreground text-center space-y-1">
-            <div>Each shop's staff can log into any counter of that shop — counter + user are tracked on every bill.</div>
-            <div>Super admin creates shops → shop owner creates counters & staff.</div>
-          </div>
         </CardContent>
       </Card>
     </div>
