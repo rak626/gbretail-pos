@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatINR } from "@/lib/utils";
 import { isLowStock, isOutOfStock, lowStockThresholdOf } from "@/lib/stock";
 import { PackagePlus } from "lucide-react";
@@ -67,9 +67,6 @@ export default function RestockDialog({
           <DialogTitle className="text-[15px] flex items-center gap-2">
             <PackagePlus className="w-4 h-4 text-primary" /> Restock — add purchase batch
           </DialogTitle>
-          <DialogDescription className="text-[12px]">
-            Existing SKU only. Creates a batch with expiry/MRP and adds to stock.
-          </DialogDescription>
         </DialogHeader>
         {product && (
           <div className="px-5 pb-5 space-y-3">
@@ -114,7 +111,6 @@ export default function RestockDialog({
                 <div className="space-y-1">
                   <Label className="text-[12px]">Expiry date</Label>
                   <Input type="date" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} className="h-10 text-sm" />
-                  <span className="text-[10px] text-muted-foreground">Leave blank if non-perishable</span>
                 </div>
                 <div className="space-y-1">
                   <Label className="text-[12px]">MRP ₹ (printed on pack)</Label>
@@ -137,7 +133,6 @@ export default function RestockDialog({
                 <Label className="text-[12px]">New buy price ₹</Label>
                 <Input type="number" value={cost} onChange={(e) => setCost(e.target.value)} placeholder={String((product as { costPrice?: number }).costPrice ?? "")} className="h-10 text-sm" />
               </div>
-            <div className="text-[11px] text-muted-foreground">Leave a price blank to keep it unchanged. Changing buy price fixes future profit.</div>
 
             <div className="rounded-lg bg-primary/5 border border-primary/20 px-2.5 py-2 text-[11px] space-y-1">
               <div>• <span className="font-medium">Batch</span> = new supplier purchase with expiry/MRP (FEFO: earliest expiry sells first).</div>

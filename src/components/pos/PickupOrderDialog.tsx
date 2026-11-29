@@ -5,7 +5,7 @@ import { PackageSearch, Loader2, Lock, PhoneCall } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import { fetchOrder, fetchOrders } from "@/lib/api";
 import { formatINR } from "@/lib/format";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -158,9 +158,6 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       <DialogContent className="sm:max-w-[520px] p-0 gap-0 overflow-hidden max-h-[calc(100%-3rem)] flex flex-col">
         <DialogHeader className="p-5 pb-3 shrink-0">
           <DialogTitle className="text-[17px]">Collect pickup order</DialogTitle>
-          <DialogDescription className="text-[13px]">
-            Search by order ID or customer phone. Cart loads the order&apos;s frozen prices — collect payment to hand over.
-          </DialogDescription>
         </DialogHeader>
         <div className="px-5 pb-4 space-y-4 overflow-auto">
           <div className="flex gap-2">
@@ -205,7 +202,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 </ul>
               </div>
               <div className="p-4 space-y-3">
-                {needsVerify ? (
+                {needsVerify && (
                   <div className="space-y-1.5">
                     <Label className="text-[13px] flex items-center gap-1.5">
                       <PhoneCall className="w-3.5 h-3.5" /> Ask the customer: phone ending in…?
@@ -223,8 +220,6 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                       </span>
                     </div>
                   </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">No phone on this order — confirm identity at the counter.</p>
                 )}
                 {cartBlocked && (
                   <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">

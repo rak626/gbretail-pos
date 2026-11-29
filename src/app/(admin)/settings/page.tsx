@@ -223,7 +223,6 @@ export default function SettingsPage() {
             <CardContent className="p-6 text-center">
               <Store className="w-10 h-10 mx-auto text-muted-foreground mb-3" />
               <div className="font-semibold">No Shop Assigned</div>
-              <div className="text-xs text-muted-foreground mt-1">Your account has no shop. Super Admins manage shops from Admin. Contact admin.</div>
             </CardContent>
           </Card>
         </div>
@@ -240,7 +239,6 @@ export default function SettingsPage() {
           <div className="flex items-center gap-2">
             <h1 className="text-base font-semibold flex items-center gap-2"><Settings className="w-4 h-4 text-primary" /> Settings — {shop?.name ?? "Shop"}</h1>
             <Badge variant="outline">{roleLabel(user.role)}</Badge>
-            <span className="text-xs text-muted-foreground hidden sm:inline">Shared inventory • staff bill on assigned counters • tracked who billed</span>
           </div>
 
           {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">{error}</div>}
@@ -250,7 +248,6 @@ export default function SettingsPage() {
             <CardContent className="p-3 space-y-1 text-sm">
               <div><span className="text-muted-foreground">Shop:</span> <span className="font-semibold">{shop?.name ?? "—"}</span> <span className="font-mono text-xs text-muted-foreground">{shop?.code ?? shop?.id ?? user.shopId ?? "—"}</span></div>
               <div><span className="text-muted-foreground">You:</span> {user.name} ({user.email}) — {roleLabel(user.role)}</div>
-              <div className="text-xs text-muted-foreground">Counters in this shop share inventory. Staff bill on their assigned counter; orders record which counter & who billed.</div>
               {(user.role === "SHOP_OWNER" || user.role === "SUPER_ADMIN") && (
                 <div className="pt-2">
                   <Link href="/users" className="text-xs text-primary hover:underline inline-flex items-center gap-1"><Users className="w-3 h-3" /> Manage users of this shop → Users</Link>
@@ -293,7 +290,6 @@ export default function SettingsPage() {
                 <dt className="text-xs text-muted-foreground self-center">Footer</dt>
                 <dd className="text-[13px] truncate" title={receipt.receiptFooter || "—"}>{receipt.receiptFooter || <span className="text-muted-foreground">—</span>}</dd>
               </dl>
-              {!canManage && <div className="text-[11px] text-muted-foreground mt-2">Staff view — read-only. Only shop owners can change receipt settings.</div>}
             </CardContent>
           </Card>
 
@@ -310,7 +306,6 @@ export default function SettingsPage() {
               </CardAction>
             </CardHeader>
             <CardContent className="p-0">
-              {!canManage && counters.length > 0 && <div className="px-3 pt-3 text-xs text-muted-foreground">Staff view — read-only. Only shop owners can manage counters.</div>}
               <div className="divide-y">
                 {counters.map((c) => {
                   const n = staffOf(c.id).length;
@@ -341,16 +336,11 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {!canManage && <div className="text-[11px] text-muted-foreground px-1">You are logged in as Staff. You bill on your assigned counter — orders track who billed. User management is not available for this role.</div>}
-
           {/* Add counter modal — names are automatic (first missing number) */}
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogContent className="sm:max-w-95 p-0 gap-0 overflow-hidden">
               <DialogHeader className="p-5 pb-3">
                 <DialogTitle className="text-[15px] flex items-center gap-2"><Monitor className="w-4 h-4 text-primary" /> Add counter</DialogTitle>
-                <DialogDescription className="text-xs">
-                  Counter names are automatic. The new counter will be created as:
-                </DialogDescription>
               </DialogHeader>
               <div className="px-5 pb-2">
                 <div className="flex items-center gap-2.5 rounded-xl border bg-muted/30 px-4 py-3">
@@ -386,24 +376,20 @@ export default function SettingsPage() {
                 </div>
               </DialogHeader>
               <div className="px-3 py-2 max-h-75 overflow-auto">
-                {detailStaff.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-muted-foreground">Nobody bills here yet. Assign staff from Users.</div>
-                ) : (
-                  detailStaff.map((s) => (
-                    <div key={s.id} className="flex items-center gap-2.5 px-2 py-2 rounded-lg">
-                      <span className="w-8 h-8 rounded-full bg-muted border text-[11px] font-bold flex items-center justify-center shrink-0 text-muted-foreground">
-                        {initials(s.name)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-semibold truncate">{s.name}</div>
-                        <div className="text-[11px] text-muted-foreground truncate">{s.email}</div>
-                      </div>
-                      {s.isActive
-                        ? <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border-primary/20 shrink-0">Active</Badge>
-                        : <Badge variant="destructive" className="text-[10px] shrink-0">Disabled</Badge>}
+                {detailStaff.map((s) => (
+                  <div key={s.id} className="flex items-center gap-2.5 px-2 py-2 rounded-lg">
+                    <span className="w-8 h-8 rounded-full bg-muted border text-[11px] font-bold flex items-center justify-center shrink-0 text-muted-foreground">
+                      {initials(s.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold truncate">{s.name}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">{s.email}</div>
                     </div>
-                  ))
-                )}
+                    {s.isActive
+                      ? <Badge variant="secondary" className="text-[10px] bg-primary/10 text-primary border-primary/20 shrink-0">Active</Badge>
+                      : <Badge variant="destructive" className="text-[10px] shrink-0">Disabled</Badge>}
+                  </div>
+                ))}
               </div>
               {canManage && (
                 <DialogFooter className="p-4 gap-2 sm:justify-between border-t bg-muted/20">

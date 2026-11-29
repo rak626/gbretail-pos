@@ -12,7 +12,7 @@ import { fetchCounters, fetchUsers, fetchShops, createUser, updateUser, deleteUs
 import { cn } from "@/lib/utils";
 import SearchBox from "@/components/SearchBox";
 import { Users, Shield, Plus, RefreshCw, ChevronRight, Search, ArrowDownWideNarrow } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CounterSelect from "@/components/CounterSelect";
 import UserDrawer from "@/components/users/UserDrawer";
@@ -122,7 +122,6 @@ export default function UsersPage() {
             <CardContent className="p-6 text-center">
               <Shield className="w-10 h-10 mx-auto text-destructive mb-3" />
               <div className="font-semibold">Access Denied</div>
-              <div className="text-xs text-muted-foreground mt-1">Staff accounts cannot access Users. Only super admins and shop owners can manage users.</div>
             </CardContent>
           </Card>
         </div>
@@ -389,9 +388,6 @@ export default function UsersPage() {
             <DialogContent className="sm:max-w-[620px] p-0 gap-0 overflow-hidden">
               <DialogHeader className="p-5 pb-3 border-b bg-muted/20">
                 <DialogTitle className="text-[15px]">Create user</DialogTitle>
-                <DialogDescription className="text-xs">
-                  {isSuper ? "Choose a role and shop." : `New staff for ${user.shop?.name ?? "your shop"}.`}
-                </DialogDescription>
               </DialogHeader>
               <form
                 onSubmit={(e) => {

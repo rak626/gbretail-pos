@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
 type Props = {
   open: boolean;
@@ -27,9 +27,6 @@ export default function ShopDialog({ open, onOpenChange, editingId, name, setNam
       <DialogContent className="sm:max-w-[440px] p-0 gap-0 overflow-hidden">
         <DialogHeader className="p-5 pb-3">
           <DialogTitle className="text-[15px]">{isEdit ? "Rename shop" : "Add shop"}</DialogTitle>
-          <DialogDescription className="text-[12px]">
-            {isEdit ? "Update shop name and address. Billing header uses the new name immediately." : "Create a new shop. Counters and staff are added afterwards."}
-          </DialogDescription>
         </DialogHeader>
         <form
           className="px-5 pb-5 space-y-3"

@@ -269,12 +269,10 @@ export default function CustomersPage() {
               <CardTitle className="text-[13px] font-semibold flex items-center gap-2">
                 <Users className="w-4 h-4 text-primary" /> Customers {loading && <span className="text-xs font-normal text-muted-foreground">loading...</span>}
               </CardTitle>
-              {!loading && total > 0 ? (
+              {!loading && total > 0 && (
                 <span className="text-[11px] text-muted-foreground tabular-nums">
                   {(page - 1) * limit + 1}–{Math.min(page * limit, total)} of {total}
                 </span>
-              ) : (
-                <span className="text-[11px] text-muted-foreground hidden sm:block">Only name is required • click row to view</span>
               )}
             </CardHeader>
             <CardContent className="p-0">
@@ -376,10 +374,6 @@ export default function CustomersPage() {
               )}
             </CardContent>
           </Card>
-
-          <div className="text-[11px] text-muted-foreground text-center pb-2">
-            Tip: Search works by <span className="font-mono px-1 py-0.5 bg-muted rounded">name • phone • email</span>. Click any row to see total orders, previous orders, dues & edit — drawer slides in. Only name is required when adding.
-          </div>
         </div>
       </div>
 

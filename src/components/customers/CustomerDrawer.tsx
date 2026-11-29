@@ -420,7 +420,6 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
                         <div className="p-6 text-center">
                           <div className="w-10 h-10 rounded-xl bg-muted border flex items-center justify-center mx-auto mb-2"><ShoppingBag className="w-5 h-5 text-muted-foreground" /></div>
                           <div className="text-sm font-semibold">No orders yet</div>
-                          <div className="text-xs text-muted-foreground mt-1">Bills for this customer will appear here.</div>
                         </div>
                       ) : (
                         <div className="overflow-auto max-h-[32vh]">
@@ -504,7 +503,6 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
                         <div className="p-6 text-center">
                           <div className="w-10 h-10 rounded-xl bg-muted border flex items-center justify-center mx-auto mb-2"><BookOpen className="w-5 h-5 text-muted-foreground" /></div>
                           <div className="text-sm font-semibold">No khata entries</div>
-                          <div className="text-xs text-muted-foreground mt-1">Credit dues for this customer appear here.</div>
                         </div>
                       ) : (
                         <div className="overflow-auto max-h-[32vh]">

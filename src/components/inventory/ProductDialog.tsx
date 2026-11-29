@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { formatINR } from "@/lib/utils";
 import { Package } from "lucide-react";
 import type { Product, ProductForm } from "./types";
@@ -46,17 +46,11 @@ export default function ProductDialog({ open, onOpenChange, editing, form, setFo
       <DialogContent className="sm:max-w-[540px] p-0 gap-0 overflow-hidden max-h-[calc(100%-3rem)] flex flex-col">
         <DialogHeader className="p-5 pb-3 shrink-0">
           <DialogTitle className="text-[17px]">{editing ? "Edit product" : "New SKU"}</DialogTitle>
-          <DialogDescription className="text-[13px]">
-            {editing ? "Fix name, category, barcode or prices — stock changes belong in Restock." : "Brand-new item first time in shop. For existing items use Restock instead."}
-          </DialogDescription>
         </DialogHeader>
         <div className="px-5 pb-5 space-y-4 overflow-auto">
           <div className="space-y-1.5">
             <Label className="text-[13px]">Product name *</Label>
             <Input value={form.name} onChange={(e) => setForm((s) => ({ ...s, name: e.target.value }))} placeholder="e.g., Tata Salt 1kg" className="h-10 text-sm" autoFocus />
-            {form.is_loose && (
-              <div className="text-xs text-muted-foreground">One item, multiple rates? Create one product per rate — e.g. “Sugar – Economy @ ₹40/kg” and “Sugar – Premium @ ₹50/kg”. Each keeps its own stock.</div>
-            )}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -105,7 +99,6 @@ export default function ProductDialog({ open, onOpenChange, editing, form, setFo
               <span className="text-muted-foreground"> — sell {formatINR(sell)} minus buy {formatINR(cost)}</span>
             </div>
           )}
-          {!showMargin && <div className="text-xs text-muted-foreground -mt-2">Buying price is mandatory — profit = sell − buy, used in Analytics.</div>}
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
@@ -147,9 +140,6 @@ export default function ProductDialog({ open, onOpenChange, editing, form, setFo
             </div>
             {photoUrl !== "" && !isValidImageUrl(photoUrl) && (
               <div className="text-xs text-destructive">Must be an http(s) link — the online store shows an icon otherwise.</div>
-            )}
-            {photoUrl !== "" && isValidImageUrl(photoUrl) && previewBroken && (
-              <div className="text-xs text-muted-foreground">That link didn&apos;t load — check it&apos;s a public image address.</div>
             )}
           </div>
 
