@@ -4,7 +4,7 @@ import { test, expect } from "@playwright/test";
 test("khata bill creates pending entry and settles", async ({ request }) => {
   const api = process.env.PLAYWRIGHT_API_URL || "http://localhost:4000";
   const login = await request.post(`${api}/api/auth/login`, {
-    data: { email: "owner@shop.local", password: "owner123" },
+    data: { email: "owner1@shop.local", password: "owner123" },
   });
   expect(login.ok()).toBeTruthy();
   const { accessToken } = await login.json();

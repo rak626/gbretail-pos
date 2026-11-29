@@ -21,16 +21,6 @@ export async function fetchMe() {
   }>("/api/auth/me");
 }
 
-export async function fetchCounters(shopId?: string) {
-  const params: Record<string, string> = {};
-  if (shopId) params.shopId = shopId;
-  return apiClient.get<{ counters: { id: string; shopId: string; name: string; isActive: boolean }[] }>("/api/counters", params);
-}
-
-export async function fetchShops() {
-  return apiClient.get<{ shops: { id: string; code?: string | null; name: string; address?: string }[] }>("/api/shops");
-}
-
 export async function logoutApi() {
   return apiClient.post<{ success: boolean }>("/api/auth/logout");
 }

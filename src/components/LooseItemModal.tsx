@@ -47,7 +47,6 @@ export default function LooseItemModal() {
       setGram("");
       setPrice("");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [looseItemModalOpen, looseProduct, isEditMode, editingLooseIndex, items]);
 
   if (!looseProduct) return null;
@@ -72,15 +71,8 @@ export default function LooseItemModal() {
     else setPrice("");
   }
 
-  const weightChips = useMemo(() => {
-    const merged = new Set([...FIXED_WEIGHT_CHIPS, ...(looseProduct.preset_weights || [])]);
-    return Array.from(merged).sort((a, b) => a - b);
-  }, [looseProduct.preset_weights]);
-
-  const priceChips = useMemo(() => {
-    const merged = new Set([...FIXED_PRICE_CHIPS, ...(looseProduct.preset_prices || [])]);
-    return Array.from(merged).sort((a, b) => a - b);
-  }, [looseProduct.preset_prices]);
+  const weightChips = Array.from(new Set([...FIXED_WEIGHT_CHIPS, ...(looseProduct.preset_weights || [])])).sort((a, b) => a - b);
+  const priceChips = Array.from(new Set([...FIXED_PRICE_CHIPS, ...(looseProduct.preset_prices || [])])).sort((a, b) => a - b);
 
   const handlePresetWeight = (grams: number) => {
     splitGrams(grams);

@@ -218,7 +218,6 @@ export default function AddCustomerDialog() {
   useEffect(() => {
     if (showSuggest && displayList.length > 0) setActiveIdx(0);
     else setActiveIdx(-1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showSuggest, suggestions, recent, name, phone]);
 
   const moveActive = (delta: 1 | -1) => {

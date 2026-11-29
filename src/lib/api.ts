@@ -1,8 +1,10 @@
-import { apiClient, ApiError } from "@/lib/apiClient";
+import { apiClient } from "@/lib/apiClient";
 export { ApiError, API_BASE } from "@/lib/apiClient";
 import type { Product, Customer, Order, LowStockWarning, ProductBatch, MasterProduct, ShopProduct, ShopProductBatch } from "@/types";
-import { db, type OrderQueueItem } from "@/db/database";
 import { generateId } from "@/lib/utils";
+import { isReplayableError, markQueuedSynced, queueOrder } from "@/lib/offlineQueue";
+export { getQueuedOrdersCount, syncQueuedOrders } from "@/lib/offlineQueue";
+export { fetchShops, fetchShop, fetchCounters, fetchUsers, createShop, updateShop, deleteShop, createCounter, deleteCounter, createUser, updateUser, deleteUser } from "@/lib/adminApi";
 
 // Products
 export async function fetchProducts(
@@ -268,19 +270,7 @@ export async function fetchCustomerStats() {
   return apiClient.get<{ total: number; active30d: number; withDues: { count: number; amount: number }; withoutDues: number; topSpenders: unknown[] }>("/api/customers/stats");
 }
 
-// Orders
-/** Queue key prefix for offline orders stored in Dexie. */
-const OFFLINE_ORDER_PREFIX = "offline-";
-
-/** Build a synthetic order number for a queued (offline) bill so staff have a reference. */
-function queueOrderNumber(prefix: string): string {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `Q-${yyyy}${mm}${dd}-${prefix}`;
-}
-
+// Orders — offline queue persistence and replay live in lib/offlineQueue.ts.
 export async function createOrder(payload: {
   items: unknown[];
   total: number;
@@ -309,94 +299,16 @@ export async function createOrder(payload: {
         data.lowStockWarnings.map((w) => `${w.name} — ${w.stockQuantity} ${w.unit} left (warn at ≤ ${w.lowStockThreshold})`).join("; ")
       );
     }
-    // If we previously queued this same idempotency key, mark it synced.
-    try {
-      const queued = await db.ordersQueue.where("idempotencyKey").equals(idempotencyKey).first();
-      if (queued) {
-        await db.ordersQueue.update(queued.id, { synced: true, lastError: null });
-      }
-    } catch {
-      // best-effort
-    }
+    // A network failure may have queued this key earlier — stop it retrying.
+    await markQueuedSynced(idempotencyKey);
     return data.order;
   } catch (e) {
-    // Network error (fetch threw, no HTTP response) → queue for later replay.
-    // HTTP errors (ApiError with status) are NOT queued — they're business-logic rejections.
-    const isNetworkError = !(e instanceof ApiError) || (e as ApiError).status === 0 || (e as ApiError).status >= 500;
-    if (isNetworkError && typeof window !== "undefined") {
-      const queueItem: OrderQueueItem = {
-        id: `${OFFLINE_ORDER_PREFIX}${generateId()}`,
-        payload,
-        idempotencyKey,
-        createdAt: Date.now(),
-        synced: false,
-        attempts: 0,
-        lastError: e instanceof Error ? e.message : "Network error",
-      };
-      try {
-        await db.ordersQueue.add(queueItem);
-        console.warn("[orders] queued offline for replay:", queueItem.id, queueItem.idempotencyKey);
-      } catch (dbErr) {
-        console.error("[orders] failed to persist offline queue:", dbErr);
-      }
-      // Return a synthetic queued result so the UI can print a draft receipt + inform staff.
-      return {
-        id: queueItem.id,
-        orderNumber: queueOrderNumber(queueItem.id.slice(-8)),
-        status: "queued",
-        total: payload.total,
-        items: payload.items,
-        customerId: payload.customerId,
-        _queued: true,
-      } as unknown as Order;
+    // Network/5xx failures queue for replay; 4xx are business rejections.
+    if (isReplayableError(e) && typeof window !== "undefined") {
+      return queueOrder(payload, idempotencyKey, e);
     }
     throw e;
   }
-}
-
-/** Replay all unsynced offline orders. Returns { synced, failed, total }. */
-export async function syncQueuedOrders(): Promise<{ synced: number; failed: number; total: number }> {
-  const unsynced = await db.ordersQueue.filter((item) => !item.synced).sortBy("createdAt");
-  let synced = 0;
-  let failed = 0;
-
-  for (const item of unsynced) {
-    item.attempts += 1;
-    try {
-      await apiClient.post<{ order: Order }>(
-        "/api/orders",
-        item.payload as unknown,
-        { headers: { "Idempotency-Key": item.idempotencyKey } }
-      );
-      await db.ordersQueue.update(item.id, { synced: true, lastError: null });
-      synced += 1;
-    } catch (e) {
-      const isNetworkError = !(e instanceof ApiError) || (e as ApiError).status === 0 || (e as ApiError).status >= 500;
-      if (isNetworkError) {
-        // Still offline — leave for next retry, bump attempts + record error
-        await db.ordersQueue.update(item.id, {
-          attempts: item.attempts,
-          lastError: e instanceof Error ? e.message : "Network error",
-        });
-        failed += 1;
-      } else {
-        // Business-logic rejection (400/409/422) — won't succeed on retry. Mark synced to stop retrying.
-        await db.ordersQueue.update(item.id, {
-          synced: true,
-          lastError: e instanceof Error ? e.message : "Rejected by server",
-        });
-        failed += 1;
-        console.warn("[orders] offline queue item rejected by server (not retrying):", item.id, item.lastError);
-      }
-    }
-  }
-
-  return { synced, failed, total: unsynced.length };
-}
-
-/** Count of unsynced offline orders (for UI badge). */
-export async function getQueuedOrdersCount(): Promise<number> {
-  return db.ordersQueue.filter((item) => !item.synced).count();
 }
 
 export async function fetchOrders(params?: { page?: number; limit?: number; customerId?: string; search?: string; customer?: string; date?: string; from?: string; to?: string; paymentMethod?: string; channel?: string; status?: string }) {
