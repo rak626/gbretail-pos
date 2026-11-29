@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { ModeToggle } from "@/components/mode-toggle";
-import { ShoppingCart, Clock3, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Clock3, Menu } from "lucide-react";
+import BrandLogo from "@/components/BrandLogo";
 import { useOnlineStore, OnlineDot } from "@/store/onlineStore";
 import UserMenu from "@/components/UserMenu";
 import CounterPicker from "@/components/CounterPicker";
@@ -21,7 +22,7 @@ export default function TopBar() {
   const inputRef = useRef<HTMLInputElement>(null);
   const startOnline = useOnlineStore((s) => s.start);
   const stopOnline = useOnlineStore((s) => s.stop);
-  const { collapsed, toggleCollapsed, toggleMobile } = useSidebarStore();
+  const { toggleMobile } = useSidebarStore();
 
 
   useEffect(() => {
@@ -76,25 +77,7 @@ export default function TopBar() {
         >
           <Menu className="w-5 h-5" />
         </Button>
-        {/* Desktop collapse toggle */}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={toggleCollapsed}
-          className="hidden md:flex text-muted-foreground hover:text-foreground shrink-0"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={collapsed ? "Expand" : "Collapse"}
-        >
-          {collapsed ? <PanelLeftOpen className="w-5 h-5" /> : <PanelLeftClose className="w-5 h-5" />}
-        </Button>
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-primary flex items-center justify-center shrink-0">
-            <ShoppingCart className="w-5 h-5 text-primary-foreground" />
-          </div>
-          <div className="leading-tight shrink-0">
-            <div className="font-bold tracking-tight text-[15px] leading-none">GB RETAIL</div>
-          </div>
-        </div>
+        <BrandLogo className="shrink-0" />
         <span className="h-6 w-px bg-border hidden sm:block shrink-0" aria-hidden />
         <ShopBadge className="ml-0.5" />
         <CounterPicker className="hidden lg:flex shrink-0" />

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,7 +10,7 @@ import { useAuthStore } from "@/store/authStore";
 import { loginApi, fetchMe } from "@/lib/authApi";
 import { fetchCounters } from "@/lib/api";
 import { useOnlineStore } from "@/store/onlineStore";
-import { LogIn, Store, User, ShieldCheck, AlertCircle, WifiOff } from "lucide-react";
+import { LogIn, User, AlertCircle, WifiOff } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -127,13 +127,13 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
       <Card className="w-full max-w-md shadow-xl border-primary/20">
         <CardHeader className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center">
-            <Store className="w-6 h-6" />
-          </div>
-          <CardTitle className="text-xl flex items-center justify-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-primary" /> GB Retail Login
-          </CardTitle>
-          <div className="text-xs text-muted-foreground">Multi-shop • Multi-counter • Email + Password</div>
+          {/* eslint-disable-next-line @next/next/no-img-element -- supplied brand artwork; image optimization adds no value */}
+          <img
+            src="/brand/primary.webp"
+            alt="GB Retail — EST. 1992"
+            className="mx-auto h-auto w-full max-w-[280px]"
+          />
+          <h1 className="sr-only">GB Retail Login</h1>
           {process.env.NEXT_PUBLIC_SHOW_DEMO_CREDS === "1" && (
             <div className="text-[11px] text-muted-foreground/80">
               Demo: <span className="font-mono">super@gbretail.local / super123</span> • <span className="font-mono">owner1@shop.local / owner123</span> • <span className="font-mono">staff1@shop.local / staff123</span>
@@ -193,10 +193,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="text-[11px] text-muted-foreground text-center space-y-1">
-            <div>Each shop's staff can log into any counter of that shop — counter + user are tracked on every bill.</div>
-            <div>Super admin creates shops → shop owner creates counters & staff.</div>
-          </div>
         </CardContent>
       </Card>
     </div>

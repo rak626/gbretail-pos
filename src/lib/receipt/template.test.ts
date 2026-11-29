@@ -45,6 +45,14 @@ function ctx(over: Partial<ReceiptContext> = {}): ReceiptContext {
 }
 
 describe("generateReceiptHtml", () => {
+  it("does not print a brand logo on the receipt", () => {
+    const html = generateReceiptHtml(ctx());
+
+    expect(html).not.toContain("brand-mark");
+    expect(html).not.toContain("pos-icon-mono.png");
+    expect(html).toContain("Vishal Mega Mart");
+  });
+
   it("prints the retail tax-invoice sections", () => {
     const html = generateReceiptHtml(ctx());
     expect(html).toContain("Vishal Mega Mart");

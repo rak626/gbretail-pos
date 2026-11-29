@@ -58,8 +58,16 @@ export default function NotFound() {
           </div>
         </Card>
 
-        <div className="mt-6 text-center text-sm text-muted-foreground">
-          GB Retail POS &middot; Error code: <span className="font-mono">404</span>
+        <div className="mt-6 flex flex-col items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- supplied brand artwork */}
+          <img
+            src="/brand/primary.webp"
+            alt="GB Retail — EST. 1992"
+            className="h-auto w-full max-w-[220px]"
+          />
+          <div className="text-center text-sm text-muted-foreground">
+            Error code: <span className="font-mono">404</span>
+          </div>
         </div>
       </div>
     </div>
