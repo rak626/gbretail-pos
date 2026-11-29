@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ShopDialog from "@/components/admin/ShopDialog";
 import { useAuthStore } from "@/store/authStore";
-import { apiClient } from "@/lib/apiClient";
+import { fetchShops, fetchCounters, createShop, updateShop, deleteShop } from "@/lib/api";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { Shield, Store, Plus, Pencil, Monitor, Trash2, RefreshCw, Power, Users, Package, Receipt, UserX } from "lucide-react";
@@ -57,12 +57,12 @@ export default function AdminPage() {
     setLoading(true);
     setError("");
     try {
-      const sData = await apiClient.get<{ shops: ShopRow[] }>("/api/shops");
+      const sData = await fetchShops<ShopRow>();
       setShops(sData.shops);
       const m: Record<string, typeof countersByShop[string]> = {};
       for (const s of sData.shops) {
         try {
-          const cData = await apiClient.get<{ counters: typeof countersByShop[string] }>("/api/counters", { shopId: s.id } as any);
+          const cData = await fetchCounters<typeof countersByShop[string][number]>(s.id);
           m[s.id] = cData.counters;
         } catch {
           m[s.id] = [];
@@ -122,9 +122,9 @@ export default function AdminPage() {
     try {
       const payload = { name, address: dialogAddress.trim() || null };
       if (dialogEditing) {
-        await apiClient.patch(`/api/shops/${dialogEditing.id}`, payload);
+        await updateShop(dialogEditing.id, payload);
       } else {
-        await apiClient.post("/api/shops", payload);
+        await createShop(payload);
       }
       setDialogOpen(false);
       setDialogEditing(null);
@@ -148,7 +148,7 @@ export default function AdminPage() {
     });
     if (!ok) return;
     try {
-      await apiClient.delete(`/api/shops/${id}`);
+      await deleteShop(id);
       await load();
     } catch (e) {
       await notify({ title: "Delete failed", description: e instanceof Error ? e.message : "Delete failed", danger: true });
@@ -168,7 +168,7 @@ export default function AdminPage() {
     }
     setBusyId(s.id);
     try {
-      await apiClient.patch(`/api/shops/${s.id}`, { isActive: !s.isActive });
+      await updateShop(s.id, { isActive: !s.isActive });
       setShops((prev) => prev.map((x) => (x.id === s.id ? { ...x, isActive: !s.isActive } : x)));
     } catch (e) {
       await notify({ title: "Update failed", description: e instanceof Error ? e.message : "Update failed", danger: true });

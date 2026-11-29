@@ -134,7 +134,6 @@ export default function OrdersPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orderQ, customerQ, payment, from, to, page]);
 
   useEffect(() => {
@@ -143,7 +142,6 @@ export default function OrdersPage() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
       if (abortRef.current) abortRef.current.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const scheduleTextSearch = (nextOrder: string, nextCustomer: string) => {

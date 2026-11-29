@@ -8,8 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableHeader, TableRow, TableHead, TableBody, TableCell } from "@/components/ui/table";
 import { useAuthStore } from "@/store/authStore";
-import { apiClient } from "@/lib/apiClient";
-import { fetchCounters } from "@/lib/authApi";
+import { fetchCounters, fetchUsers, fetchShops, createUser, updateUser, deleteUser } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import SearchBox from "@/components/SearchBox";
 import { Users, Shield, Plus, RefreshCw, ChevronRight, Search, ArrowDownWideNarrow } from "lucide-react";
@@ -69,10 +68,10 @@ export default function UsersPage() {
     setLoading(true);
     setError("");
     try {
-      const uData = await apiClient.get<{ users: UserRow[] }>("/api/users");
+      const uData = await fetchUsers<UserRow>();
       setUsers(uData.users);
       if (isSuper) {
-        const sData = await apiClient.get<{ shops: ShopOpt[] }>("/api/shops");
+        const sData = await fetchShops<ShopOpt>();
         setShops(sData.shops);
         setNewUser((s) => (s.shopId ? s : sData.shops[0] ? { ...s, shopId: sData.shops[0].id } : s));
       }
@@ -93,7 +92,6 @@ export default function UsersPage() {
 
   useEffect(() => {
     if (user && !isStaff) load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.role, user?.shopId]);
 
   // "/" focuses user search (same as inventory)
@@ -152,7 +150,7 @@ export default function UsersPage() {
         // Owner can assign a counter at creation (blank = Auto fallback at login)
         counterId: isOwner && newUser.counterId ? newUser.counterId : undefined,
       };
-      await apiClient.post("/api/users", payload);
+      await createUser(payload);
       setCreateOpen(false);
       setNewUser((s) => ({ ...s, email: "", password: "", name: "", invGrant: false, counterId: "" }));
       await load();
@@ -174,7 +172,7 @@ export default function UsersPage() {
     if (await block()) return;
     setError("");
     try {
-      await apiClient.patch(`/api/users/${u.id}`, { counterId });
+      await updateUser(u.id, { counterId });
       setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, counterId } : x)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to assign counter");
@@ -184,7 +182,7 @@ export default function UsersPage() {
   const handleToggleInventory = async (u: UserRow) => {    if (await block()) return;
     setError("");
     try {
-      await apiClient.patch(`/api/users/${u.id}`, { canManageInventory: !u.canManageInventory });
+      await updateUser(u.id, { canManageInventory: !u.canManageInventory });
       setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, canManageInventory: !u.canManageInventory } : x)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to update inventory access");
@@ -222,7 +220,7 @@ export default function UsersPage() {
     setError("");
     setBusy(true);
     try {
-      await apiClient.patch(`/api/users/${u.id}`, { isActive: !u.isActive });
+      await updateUser(u.id, { isActive: !u.isActive });
       setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, isActive: !u.isActive } : x)));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to update status");
@@ -242,7 +240,7 @@ export default function UsersPage() {
     if (!ok) return;
     setError("");
     try {
-      await apiClient.delete(`/api/users/${u.id}`);
+      await deleteUser(u.id);
       if (selectedId === u.id) setSelectedId(null);
       await load();
     } catch (e) {
@@ -262,15 +260,12 @@ export default function UsersPage() {
     return "—";
   };
 
-  const ROLE_FILTERS = useMemo(() => {
-    const opts = [
-      { value: "all", label: "All roles" },
-      { value: "SHOP_OWNER", label: "Shop Owners" },
-      { value: "STAFF", label: "Staff" },
-    ];
-    if (isSuper) opts.push({ value: "SUPER_ADMIN", label: "Super Admins" });
-    return opts;
-  }, [isSuper]);
+  const ROLE_FILTERS = [
+    { value: "all", label: "All roles" },
+    { value: "SHOP_OWNER", label: "Shop Owners" },
+    { value: "STAFF", label: "Staff" },
+    ...(isSuper ? [{ value: "SUPER_ADMIN", label: "Super Admins" }] : []),
+  ];
 
   const isFiltered = query.trim() !== "" || roleFilter !== "all" || statusFilter !== "all" || shopFilter !== "all";
 
@@ -281,21 +276,18 @@ export default function UsersPage() {
     setShopFilter("all");
   };
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return users.filter((u) => {
-      if (roleFilter !== "all" && u.role !== roleFilter) return false;
-      if (statusFilter === "active" && !u.isActive) return false;
-      if (statusFilter === "disabled" && u.isActive) return false;
-      if (shopFilter !== "all" && u.shopId !== shopFilter) return false;
-      if (q) {
-        const hay = `${u.name} ${u.email} ${shopNameOf(u)} ${ROLE_META[u.role]?.label ?? u.role} ${counterNameOf(u) ?? ""}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [users, query, roleFilter, statusFilter, shopFilter, shops, shopCounters]);
+  const q = query.trim().toLowerCase();
+  const filtered = users.filter((u) => {
+    if (roleFilter !== "all" && u.role !== roleFilter) return false;
+    if (statusFilter === "active" && !u.isActive) return false;
+    if (statusFilter === "disabled" && u.isActive) return false;
+    if (shopFilter !== "all" && u.shopId !== shopFilter) return false;
+    if (q) {
+      const hay = `${u.name} ${u.email} ${shopNameOf(u)} ${ROLE_META[u.role]?.label ?? u.role} ${counterNameOf(u) ?? ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 
   return (
     <>

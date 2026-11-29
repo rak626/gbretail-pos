@@ -1,0 +1,77 @@
+name: e2e
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: gbretail_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/gbretail_e2e?schema=public
+      NODE_ENV: development
+      JWT_ACCESS_SECRET: e2e-access-secret-change-me-32chars
+      JWT_REFRESH_SECRET: e2e-refresh-secret-change-me-32chars
+      BCRYPT_ROUNDS: "4"
+    steps:
+      # Both repos are public — no PAT needed for the cross-repo checkout.
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: rak626/gbretail-backend
+          path: backend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+
+      - name: Prepare backend
+        working-directory: backend
+        run: |
+          npm ci
+          npx prisma generate
+          npx prisma migrate deploy
+          npm run db:extensions
+          npm run db:seed
+
+      - name: Start backend on :4000
+        working-directory: backend
+        run: |
+          nohup env CORS_ORIGIN=http://localhost:3001 npx tsx src/index.ts > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:4000/api/health; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/backend.log"
+          exit 1
+
+      - name: Prepare POS
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run E2E specs
+        env:
+          PLAYWRIGHT_API_URL: http://localhost:4000
+        run: npm run test:e2e
+
+      - name: Backend logs on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/backend.log"

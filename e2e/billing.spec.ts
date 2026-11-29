@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
 
-// Assumes dev backend seeded (owner@shop.local / owner123) with catalog products.
+// Assumes dev backend seeded (owner1@shop.local / owner123) with catalog products.
 // Creates a product via the batch API, bills it cash on the POS, checks /orders.
 test("create product → cash bill → visible in orders", async ({ page, request }) => {
   const api = process.env.PLAYWRIGHT_API_URL || "http://localhost:4000";
   const login = await request.post(`${api}/api/auth/login`, {
-    data: { email: "owner@shop.local", password: "owner123" },
+    data: { email: "owner1@shop.local", password: "owner123" },
   });
   expect(login.ok()).toBeTruthy();
   const { accessToken } = await login.json();
@@ -18,7 +18,7 @@ test("create product → cash bill → visible in orders", async ({ page, reques
 
   // POS login via UI
   await page.goto("/login");
-  await page.getByPlaceholder("owner@shop.local").fill("owner@shop.local");
+  await page.getByPlaceholder("owner1@shop.local").fill("owner1@shop.local");
   await page.getByPlaceholder("••••••••").fill("owner123");
   await page.getByRole("button", { name: /sign in/i }).click();
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });

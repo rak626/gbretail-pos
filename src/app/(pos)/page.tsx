@@ -90,7 +90,6 @@ export default function Home() {
     const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
     fetch(`${base}/api/health`).catch(() => {});
     return cleanup;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useKeyboardShortcuts();

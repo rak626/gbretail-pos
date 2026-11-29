@@ -19,7 +19,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Next owns page headers; /api/* responses get theirs from the Hono
+        // backend (secureHeaders), so they must not be stamped twice here.
+        source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },

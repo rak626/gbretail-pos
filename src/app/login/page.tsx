@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/store/authStore";
-import { loginApi, fetchMe, fetchCounters } from "@/lib/authApi";
+import { loginApi, fetchMe } from "@/lib/authApi";
+import { fetchCounters } from "@/lib/api";
 import { useOnlineStore } from "@/store/onlineStore";
 import { LogIn, Store, User, ShieldCheck, AlertCircle, WifiOff } from "lucide-react";
 
@@ -88,7 +89,7 @@ export default function LoginPage() {
       try {
         if (shop?.id) {
           const cData = await fetchCounters(shop.id);
-          counterList = cData.counters as any;
+          counterList = cData.counters;
         } else if (user.role === "SUPER_ADMIN") {
           // super admin: fetch all, but keep empty for now
           counterList = [];
@@ -135,7 +136,7 @@ export default function LoginPage() {
           <div className="text-xs text-muted-foreground">Multi-shop • Multi-counter • Email + Password</div>
           {process.env.NEXT_PUBLIC_SHOW_DEMO_CREDS === "1" && (
             <div className="text-[11px] text-muted-foreground/80">
-              Demo: <span className="font-mono">super@gbretail.local / super123</span> • <span className="font-mono">owner@shop.local / owner123</span> • <span className="font-mono">staff1@shop.local / staff123</span>
+              Demo: <span className="font-mono">super@gbretail.local / super123</span> • <span className="font-mono">owner1@shop.local / owner123</span> • <span className="font-mono">staff1@shop.local / staff123</span>
             </div>
           )}
         </CardHeader>
@@ -155,7 +156,7 @@ export default function LoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="owner@shop.local"
+                placeholder="owner1@shop.local"
                 className="h-9 text-sm"
                 autoFocus
                 autoComplete="email"

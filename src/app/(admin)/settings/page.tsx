@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/componen
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuthStore, refreshShopCounters } from "@/store/authStore";
-import { apiClient } from "@/lib/apiClient";
+import { fetchCounters, fetchUsers, fetchShop, updateShop, createCounter, deleteCounter } from "@/lib/api";
 import { useConfirm } from "@/components/confirm-dialog";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -71,10 +71,10 @@ export default function SettingsPage() {
     if (!user?.shopId) return;
     setLoading(true);
     try {
-      const cData = await apiClient.get<{ counters: typeof counters }>("/api/counters", { shopId: user.shopId } as any);
+      const cData = await fetchCounters<typeof counters[number]>(user.shopId);
       setCounters(cData.counters);
       try {
-        const uData = await apiClient.get<{ users: ShopUser[] }>("/api/users");
+        const uData = await fetchUsers<ShopUser>();
         setShopUsers(uData.users.filter((u) => u.role === "STAFF"));
       } catch {
         setShopUsers([]);
@@ -91,9 +91,9 @@ export default function SettingsPage() {
   // Hydrate full shop incl. receipt config (authStore.shop may predate the fields)
   useEffect(() => {
     if (!user?.shopId) return;
-    apiClient.get<{ shop: Record<string, unknown> }>(`/api/shops/${user.shopId}`)
+    fetchShop<Record<string, unknown>>(user.shopId)
       .then((d) => {
-        const s = d.shop ?? {};
+        const s = d ?? {};
         const str = (v: unknown) => (v == null ? "" : String(v));
         setReceipt({
           receiptName: str(s.receiptName),
@@ -107,7 +107,7 @@ export default function SettingsPage() {
           phone: str(s.phone),
           receiptFooter: str(s.receiptFooter),
         });
-        useAuthStore.setState({ shop: d.shop as never });
+        useAuthStore.setState({ shop: d as never });
       })
       .catch(() => {
         // fall back to whatever the auth snapshot carries
@@ -135,7 +135,7 @@ export default function SettingsPage() {
     setReceiptError("");
     try {
       const trim = (v: string) => (v.trim() === "" ? null : v.trim());
-      const data = await apiClient.patch<{ shop: Record<string, unknown> }>(`/api/shops/${user.shopId}`, {
+      const data = await updateShop<Record<string, unknown>>(user.shopId, {
         receiptName: trim(receipt.receiptName),
         city: trim(receipt.city),
         companyName: trim(receipt.companyName),
@@ -147,7 +147,7 @@ export default function SettingsPage() {
         phone: trim(receipt.phone),
         receiptFooter: trim(receipt.receiptFooter),
       });
-      useAuthStore.setState({ shop: data.shop as never });
+      useAuthStore.setState({ shop: data as never });
       setReceiptOpen(false);
       await notify({ title: "Receipt settings saved", description: "New bills print with this header." });
     } catch (e) {
@@ -178,7 +178,7 @@ export default function SettingsPage() {
     if (!ok) return;
     setDeleting(true);
     try {
-      await apiClient.delete(`/api/counters/${detail.id}`);
+      await deleteCounter(detail.id);
       setDetailId(null);
       await load();
       // Header picker reads the login-time list — sync it too.
@@ -197,7 +197,7 @@ export default function SettingsPage() {
     setError("");
     try {
       // No name sent — backend creates the first missing number (Counter 2 fills gaps).
-      await apiClient.post("/api/counters", {});
+      await createCounter();
       setAddOpen(false);
       await load();
       // Header picker reads the login-time list — sync it too.

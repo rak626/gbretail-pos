@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { fetchCounters } from "@/lib/authApi";
+import { fetchCounters } from "@/lib/api";
 
 export type AuthUser = {
   id: string;
