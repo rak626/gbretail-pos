@@ -45,6 +45,17 @@ function ctx(over: Partial<ReceiptContext> = {}): ReceiptContext {
 }
 
 describe("generateReceiptHtml", () => {
+  it("prints the monochrome GB mark above the store header", () => {
+    const html = generateReceiptHtml(ctx());
+    const mark = '<div class="brand-mark"><img src="/brand/pos-icon-mono.png" alt="" /></div>';
+
+    expect(html).toContain(mark);
+    expect(html.indexOf(mark)).toBeLessThan(html.indexOf('<div class="store">'));
+    const width = html.match(/\.brand-mark img\s*\{[^}]*width:\s*(\d+)mm/);
+    expect(width).not.toBeNull();
+    expect(Number(width![1])).toBeLessThanOrEqual(22);
+  });
+
   it("prints the retail tax-invoice sections", () => {
     const html = generateReceiptHtml(ctx());
     expect(html).toContain("Vishal Mega Mart");

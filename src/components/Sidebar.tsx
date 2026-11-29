@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import BrandLogo from "@/components/BrandLogo";
 import {
   ShoppingCart,
   Receipt,
@@ -144,12 +145,7 @@ export default function Sidebar() {
       />
       <aside className="relative flex w-[260px] shrink-0 flex-col bg-card border-r shadow-xl animate-in slide-in-from-left">
         <div className="h-[64px] flex items-center justify-between px-3 border-b shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-              <ShoppingCart className="w-4 h-4 text-primary-foreground" />
-            </div>
-            <span className="font-bold text-sm">GB RETAIL</span>
-          </div>
+          <BrandLogo />
           <Button variant="ghost" size="icon-sm" onClick={closeMobile} aria-label="Close">
             <X className="w-5 h-5" />
           </Button>

@@ -256,6 +256,7 @@ export function generateReceiptHtml(ctx: ReceiptContext): string {
   const loyaltyPhone = String(meta?.customerPhone ?? "").trim();
   const footer = String(shop?.receiptFooter ?? "").trim() || "Thank's for shopping with us.";
   const poweredBy = String(shop?.poweredBy ?? "").trim() || "GB Retail";
+  const brandMark = '<div class="brand-mark"><img src="/brand/pos-icon-mono.png" alt="" /></div>';
 
   return `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><title>${esc(displayBillNo)}</title>
@@ -266,6 +267,8 @@ export function generateReceiptHtml(ctx: ReceiptContext): string {
   body { background: #fff; color: #000; font-family: "Courier New", ui-monospace, monospace; font-size: 10px; line-height: 1.35; }
   .receipt { width: ${printableWidth}; margin: 0 auto; padding: 2px 0; }
   .head { text-align: center; padding-bottom: 4px; }
+  .brand-mark { margin: 0 auto 1mm; }
+  .brand-mark img { width: 20mm; max-width: 100%; height: auto; display: block; }
   .store { font-size: 15px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; text-decoration: underline; }
   .city { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
   .company { font-size: 9.5px; font-weight: 700; margin-top: 3px; text-transform: uppercase; }
@@ -302,7 +305,7 @@ export function generateReceiptHtml(ctx: ReceiptContext): string {
   .right { text-align: right; } .left { text-align: left; } .center { text-align: center; }
 </style></head>
 <body><div class="receipt">
-  <div class="head">${headerHtml(shop)}</div>
+  <div class="head">${brandMark}${headerHtml(shop)}</div>
   <div class="doc-title">${esc(title)}</div>
   ${barcode ? `<div class="barcode">${barcode}</div>` : ""}
   ${metaHtml(meta, draft, displayBillNo)}
