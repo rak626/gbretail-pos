@@ -15,7 +15,7 @@ export default function LedgerTab({ ledger, defaulters }: Props) {
     <div className="space-y-4">
       <Card className="py-0 overflow-hidden">
         <CardHeader className="py-3 border-b flex-row items-center justify-between">
-          <CardTitle className="text-sm flex items-center gap-2"><Wallet className="w-4 h-4 text-primary" /> Ledger Analytics</CardTitle>
+          <CardTitle className="text-sm flex items-center gap-2"><Wallet className="w-4 h-4 text-primary" /> Khata Analytics</CardTitle>
           <Badge variant="outline" className="text-xs">Khata</Badge>
         </CardHeader>
         <CardContent className="p-3 space-y-3">
@@ -42,7 +42,7 @@ export default function LedgerTab({ ledger, defaulters }: Props) {
                     <Area type="monotone" dataKey="settled" name="Settled" stroke="#16a34a" fill="#16a34a" fillOpacity={0.15} />
                   </AreaChart>
                 </ResponsiveContainer>
-              ) : <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No ledger activity</div>}
+              ) : <div className="h-full flex items-center justify-center text-sm text-muted-foreground">No khata activity</div>}
             </div>
             <div className="h-[220px] border rounded-lg p-2">
               <div className="text-xs font-semibold mb-1">Ageing — Pending (fast)</div>
@@ -99,7 +99,7 @@ export default function LedgerTab({ ledger, defaulters }: Props) {
       </Card>
 
       <div className="text-[11px] text-muted-foreground text-center pb-2">
-        Ledger ageing in days from due date
+        Khata ageing in days from due date
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "GB Retail — POS, Stock & Khata",
     short_name: "GB Retail",
     description:
-      "Offline-first POS for GB Retail — fast billing, inventory, Khata ledger & analytics.",
+      "Offline-first POS for GB Retail — fast billing, inventory, Khata & analytics.",
     start_url: "/",
     display: "standalone",
     background_color: "#f1f5f9",

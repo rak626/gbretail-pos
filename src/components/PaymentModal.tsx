@@ -453,7 +453,7 @@ export default function PaymentModal() {
               size="sm"
               className="w-full bg-violet-600 hover:bg-violet-700 text-white dark:bg-violet-600 h-11 text-sm"
             >
-              {saving ? "Saving…" : offline ? "Queue khata offline" : `Add to Ledger — ${formatINR(grandTotal)}`}
+              {saving ? "Saving…" : offline ? "Queue khata offline" : `Add to Khata — ${formatINR(grandTotal)}`}
             </Button>
           </div>
 
