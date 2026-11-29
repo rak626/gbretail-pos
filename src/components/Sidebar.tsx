@@ -31,7 +31,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Billing", icon: ShoppingCart },
   { href: "/orders", label: "Orders", icon: Receipt },
   { href: "/inventory", label: "Inventory", icon: LayoutDashboard },
-  { href: "/ledger", label: "Ledger", icon: BookOpen },
+  { href: "/ledger", label: "Khata", icon: BookOpen },
   { href: "/customers", label: "Customers", icon: Users },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
 ];
@@ -60,7 +60,7 @@ export default function Sidebar() {
       return [
         { href: "/customers", label: "Customers", icon: Users },
         { href: "/analytics", label: "Analytics", icon: BarChart3 },
-        { href: "/ledger", label: "Ledger", icon: BookOpen },
+        { href: "/ledger", label: "Khata", icon: BookOpen },
         { href: "/admin", label: "Admin", icon: Shield },
         { href: "/users", label: "Users", icon: Users },
       ];

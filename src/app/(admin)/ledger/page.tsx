@@ -105,7 +105,7 @@ export default function LedgerPage() {
       setTotal(data.total);
       setStats(data.stats);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load ledger");
+      setError(e instanceof Error ? e.message : "Failed to load khata");
       setEntries([]);
     } finally {
       setLoading(false);
@@ -300,7 +300,7 @@ export default function LedgerPage() {
           {/* header */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <h1 className="text-base font-semibold flex items-center gap-1.5"><BookOpen className="w-4 h-4 text-primary" /> Ledger — Khata</h1>
+              <h1 className="text-base font-semibold flex items-center gap-1.5"><BookOpen className="w-4 h-4 text-primary" /> Khata</h1>
               <Badge variant="secondary" className="hidden sm:inline-flex rounded-full">{total} entries</Badge>
             </div>
             <Button onClick={() => setAddOpen(true)} disabled={offline} title={offline ? reason : undefined} className="bg-primary hover:bg-primary/90 text-primary-foreground shrink-0 rounded-full gap-1.5"><Plus className="w-4 h-4" /> Add Khata</Button>
@@ -390,7 +390,7 @@ export default function LedgerPage() {
                   </div>
                   <div className="text-sm font-semibold">{filter === "dueToday" ? "No dues today — all clear!" : filter === "overdue" ? "No overdue — good" : filter === "pending" ? "No pending dues" : "No entries yet"}</div>
                   <div className="text-xs text-muted-foreground mt-1 max-w-md mx-auto">
-                    {filter === "dueToday" ? "People whose khata is due today will appear here. Use Add Khata or sell on Khata from Billing." : "Add a khata manually (e.g., ₹200 for 7 days) or do a Khata sale from Billing — it auto-creates a ledger entry with due date."}
+                    {filter === "dueToday" ? "People whose khata is due today will appear here. Use Add Khata or sell on Khata from Billing." : "Add a khata manually (e.g., ₹200 for 7 days) or do a Khata sale from Billing — it auto-creates a khata entry with due date."}
                   </div>
                   {filter === "dueToday" && stats.pending.count > 0 && (
                     <Button variant="outline" size="sm" className="mt-3" onClick={() => switchFilter("pending")}>View all pending ({stats.pending.count})</Button>

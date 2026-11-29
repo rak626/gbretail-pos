@@ -43,7 +43,7 @@ const TABS: { value: Tab; label: string; icon: React.ElementType }[] = [
   { value: "shop", label: "Shop", icon: Store },
   { value: "staff", label: "Staff", icon: Users },
   { value: "customers", label: "Customers", icon: UserPlus },
-  { value: "ledger", label: "Ledger", icon: Wallet },
+  { value: "ledger", label: "Khata", icon: Wallet },
 ];
 
 export default function AnalyticsPage() {

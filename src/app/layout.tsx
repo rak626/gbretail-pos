@@ -16,9 +16,9 @@ export const metadata: Metadata = {
     template: "%s | GB Retail",
   },
   description:
-    "Online POS for GB Retail — bill in seconds, manage stock, track Khata ledger and see real profit analytics.",
+    "Online POS for GB Retail — bill in seconds, manage stock, track Khata and see real profit analytics.",
   applicationName: "GB Retail",
-  keywords: ["GB Retail", "POS", "Kirana", "Grocery", "Inventory", "Khata", "Ledger", "Billing", "Analytics"],
+  keywords: ["GB Retail", "POS", "Kirana", "Grocery", "Inventory", "Khata", "Billing", "Analytics"],
   authors: [{ name: "GB Retail" }],
   creator: "GB Retail",
   icons: {
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "GB Retail — Fast POS, Stock & Khata",
-    description: "Billing in seconds, live inventory, Khata ledger & profit analytics for your local grocery store.",
+    description: "Billing in seconds, live inventory, Khata & profit analytics for your local grocery store.",
     type: "website",
     locale: "en_IN",
   },
