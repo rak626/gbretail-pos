@@ -15,6 +15,8 @@ import { derivePayments } from "@/lib/receipt/payments";
 import { useReceiptShop } from "@/hooks/useReceiptShop";
 import { useReceiptMeta } from "@/hooks/useReceiptMeta";
 import { fetchOrders } from "@/lib/api";
+import { toUserFacingError, type UserFacingError } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import type { Order } from "@/db/database";
 import { Receipt, User, Phone, CreditCard, ShoppingBag, Printer, X, ChevronLeft, ChevronRight, ChevronRight as GoIcon, Copy, Check, Hash, RefreshCw, CircleUserRound, Search, Calendar } from "lucide-react";
 
@@ -85,7 +87,7 @@ export default function OrdersPage() {
   const [payment, setPayment] = useState<PaymentFilter>("all");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFacingError | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiedRow, setCopiedRow] = useState<string | null>(null);
@@ -112,7 +114,7 @@ export default function OrdersPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       const data = await fetchOrders({
         search: oT || undefined,
@@ -129,7 +131,7 @@ export default function OrdersPage() {
       setPage(data.page);
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
-      setError(e instanceof Error ? e.message : "Failed to load orders");
+      setError(toUserFacingError(e, "Failed to load orders"));
       setOrders([]);
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -387,8 +389,7 @@ export default function OrdersPage() {
             <CardContent className="p-0">
               {error ? (
                 <div className="p-6 text-center">
-                  <div className="text-sm text-destructive font-medium">{error}</div>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={() => load({ pageNum: page })}>Retry</Button>
+                  <ErrorMessage message={error?.message} retryable={error?.retryable} onRetry={() => load({ pageNum: page })} className="text-sm font-medium justify-center" />
                 </div>
               ) : orders.length === 0 && !loading ? (
                 <div className="p-12 text-center">

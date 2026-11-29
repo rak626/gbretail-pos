@@ -11,6 +11,8 @@ import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { fetchCustomer, softDeleteCustomer, restoreCustomer, fetchOrders, fetchLedger } from "@/lib/api";
 import { useConfirm } from "@/components/confirm-dialog";
+import { toUserFacingError, errorAlert, type UserFacingError } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { formatINR } from "@/lib/utils";
 import { generateReceiptHTML, printReceiptHTML } from "@/lib/print";
@@ -86,7 +88,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
   const receiptShop = useReceiptShop();
   const receiptMeta = useReceiptMeta();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFacingError | null>(null);
   const [customer, setCustomer] = useState<(Customer & { email?: string | null; address?: string | null; notes?: string | null; creditLimit?: number | null }) | null>(null);
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersTotal, setOrdersTotal] = useState(0);
@@ -102,7 +104,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
 
   const load = useCallback(async (id: string, page = 1) => {
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       // fetch customer detail + paged orders via customer detail endpoint (orders embedded)
       const data = await fetchCustomer(id);
@@ -120,7 +122,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
       setLedgerEntries((c.ledgerEntries ?? []) as any[]);
       // also fetch ledger for tab if needed
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load customer");
+      setError(toUserFacingError(e, "Failed to load customer"));
       setCustomer(null);
     } finally {
       setLoading(false);
@@ -139,7 +141,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
         setOrders([]);
         setLedger(null);
         setStats(null);
-        setError("");
+        setError(null);
       }, 300);
       return () => clearTimeout(t);
     }
@@ -189,7 +191,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
       onOpenChange(false);
       onDeleted?.();
     } catch (e) {
-      await notify({ title: "Delete failed", description: e instanceof Error ? e.message : "Delete failed", danger: true });
+      await notify(errorAlert(e, "Delete failed"));
     } finally {
       setDeleting(false);
     }
@@ -203,7 +205,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
       await load(customerId, ordersPage);
       onUpdated?.();
     } catch (e) {
-      await notify({ title: "Restore failed", description: e instanceof Error ? e.message : "Restore failed", danger: true });
+      await notify(errorAlert(e, "Restore failed"));
     }
   };
 
@@ -249,8 +251,7 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
         {error ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
             <AlertTriangle className="w-8 h-8 text-destructive mb-2" />
-            <div className="text-sm font-semibold text-destructive">{error}</div>
-            <Button variant="outline" size="sm" className="mt-3" onClick={() => customerId && load(customerId)}>Retry</Button>
+            <ErrorMessage message={error?.message} retryable={error?.retryable} onRetry={() => customerId && load(customerId)} className="text-sm font-semibold" />
           </div>
         ) : loading ? (
           <div className="flex-1 flex items-center justify-center p-8">

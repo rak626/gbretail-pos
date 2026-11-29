@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { createCustomer, fetchCustomers } from "@/lib/api";
+import { errorMessage } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import type { Customer } from "@/db/database";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -178,10 +180,7 @@ export default function AddCustomerDialog() {
       setCurrentCustomer(normalizeCustomer(customer) as any);
       closeAddCustomerModal();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to save customer";
-      if (msg.includes("already exists")) setError("Customer with this phone already exists — select from suggestions above");
-      else if (msg.includes("Database not configured") || msg.includes("503")) setError("Database not configured — customer saved locally");
-      else setError(msg);
+      setError(errorMessage(e, "Failed to save customer"));
     } finally {
       setSaving(false);
     }
@@ -414,11 +413,7 @@ export default function AddCustomerDialog() {
             </div>
           )}
 
-          {error && (
-            <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-2.5 py-2 text-xs font-medium text-destructive">
-              {error}
-            </div>
-          )}
+          <ErrorMessage message={error} />
         </div>
 
         <DialogFooter className="p-5 sm:justify-end gap-3 border-t bg-muted/20">

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerBody, DrawerFooter } from "@/components/ui/drawer";
 import { Receipt } from "lucide-react";
+import { ErrorMessage } from "@/components/ui/error-message";
 
 export type ReceiptDraft = {
   receiptName: string;
@@ -157,11 +158,7 @@ export default function ReceiptDrawer({ open, onOpenChange, draft, setDraft, err
                 maxLength={200}
               />
             </div>
-            {error && (
-              <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-2.5 py-1.5 text-[13px] font-medium text-destructive">
-                {error}
-              </div>
-            )}
+            <ErrorMessage message={error} className="text-[13px]" />
           </form>
         </DrawerBody>
         <DrawerFooter className="flex-row justify-end border-t bg-muted/20">

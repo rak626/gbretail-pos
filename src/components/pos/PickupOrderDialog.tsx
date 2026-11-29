@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { PackageSearch, Loader2, Lock, PhoneCall } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import { fetchOrder, fetchOrders } from "@/lib/api";
+import { errorMessage } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { formatINR } from "@/lib/format";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -63,7 +65,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       const res = await fetchOrders({ channel: "online", limit: 50 });
       setQueue((res.orders ?? []).filter((o) => SETTLABLE.includes(String(o.status).toLowerCase())));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't load pickup queue");
+      setError(errorMessage(e, "Couldn't load pickup queue"));
     } finally {
       setQueueLoading(false);
     }
@@ -106,7 +108,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       }
       pickOrder(await fetchOrder(match.id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Lookup failed");
+      setError(errorMessage(e, "Lookup failed"));
     } finally {
       setDetailLoading(false);
     }
@@ -132,7 +134,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     try {
       pickOrder(await fetchOrder(id));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't open order");
+      setError(errorMessage(e, "Couldn't open order"));
     } finally {
       setDetailLoading(false);
     }
@@ -174,9 +176,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             </Button>
           </div>
 
-          {error && (
-            <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-2.5 py-1.5 text-[13px] font-medium text-destructive">{error}</div>
-          )}
+          <ErrorMessage message={error} className="text-[13px]" />
 
           {selected ? (
             <div className="rounded-2xl border overflow-hidden">

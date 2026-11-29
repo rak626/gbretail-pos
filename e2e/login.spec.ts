@@ -15,7 +15,7 @@ test("bad password keeps error on page", async ({ page }) => {
   await page.getByPlaceholder("owner1@shop.local").fill(OWNER.email);
   await page.getByPlaceholder("••••••••").fill("wrongpass1");
   await page.getByRole("button", { name: /sign in/i }).click();
-  await expect(page.getByText(/invalid credentials/i)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/email or password is incorrect/i)).toBeVisible({ timeout: 15_000 });
 });
 
 test("?next=//evil.com never leaves origin", async ({ page }) => {
@@ -24,5 +24,5 @@ test("?next=//evil.com never leaves origin", async ({ page }) => {
   await page.getByPlaceholder("••••••••").fill(OWNER.password);
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL((url) => url.origin === new URL(page.url()).origin, { timeout: 15_000 });
-  expect(new URL(page.url()).origin).toBe("http://localhost:3001");
+  expect(new URL(page.url()).origin).toBe(new URL(process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3001").origin);
 });

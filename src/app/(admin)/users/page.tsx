@@ -17,6 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import CounterSelect from "@/components/CounterSelect";
 import UserDrawer from "@/components/users/UserDrawer";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage, errorAlert } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 
 type UserRow = { id: string; email: string; name: string; role: string; shopId: string | null; isActive: boolean; canManageInventory?: boolean; counterId?: string | null; shop?: { id: string; name: string } | null; createdAt?: string };
@@ -84,7 +86,7 @@ export default function UsersPage() {
         }
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(errorMessage(e, "Failed to load users"));
     } finally {
       setLoading(false);
     }
@@ -154,7 +156,7 @@ export default function UsersPage() {
       setNewUser((s) => ({ ...s, email: "", password: "", name: "", invGrant: false, counterId: "" }));
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to create user");
+      setError(errorMessage(e, "Failed to create user"));
     } finally {
       setCreating(false);
     }
@@ -174,7 +176,7 @@ export default function UsersPage() {
       await updateUser(u.id, { counterId });
       setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, counterId } : x)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to assign counter");
+      setError(errorMessage(e, "Failed to assign counter"));
     }
   };
 
@@ -184,7 +186,7 @@ export default function UsersPage() {
       await updateUser(u.id, { canManageInventory: !u.canManageInventory });
       setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, canManageInventory: !u.canManageInventory } : x)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to update inventory access");
+      setError(errorMessage(e, "Failed to update inventory access"));
     }
   };
 
@@ -222,7 +224,7 @@ export default function UsersPage() {
       await updateUser(u.id, { isActive: !u.isActive });
       setUsers((prev) => prev.map((x) => (x.id === u.id ? { ...x, isActive: !u.isActive } : x)));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to update status");
+      setError(errorMessage(e, "Failed to update status"));
     } finally {
       setBusy(false);
     }
@@ -243,7 +245,7 @@ export default function UsersPage() {
       if (selectedId === u.id) setSelectedId(null);
       await load();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
+      setError(errorMessage(e, "Failed to update user"));
     }
   };
 
@@ -301,7 +303,7 @@ export default function UsersPage() {
             </div>
           </div>
 
-          {error && !createOpen && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">{error}</div>}
+          {!createOpen && <ErrorMessage message={error} />}
 
           <Card className="py-0 border-primary/20 ring-1 ring-primary/5">
             <CardContent className="p-2 space-y-2">
@@ -491,7 +493,7 @@ export default function UsersPage() {
                     </label>
                   </>
                 )}
-                {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">{error}</div>}
+                <ErrorMessage message={error} />
               </div>
               <DialogFooter className="p-4 gap-2 sm:justify-end border-t bg-muted/20">
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={creating} className="h-10 px-5">Cancel</Button>

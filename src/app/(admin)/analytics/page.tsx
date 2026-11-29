@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { fetchAnalyticsSummary, fetchAnalyticsSections, downloadAnalyticsExport, type AnalyticsSections } from "@/lib/api";
+import { toUserFacingError, type UserFacingError } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useAuthStore } from "@/store/authStore";
 import { useOnlineStore } from "@/store/onlineStore";
 import { OFFLINE_REASON } from "@/hooks/useOfflineBlock";
@@ -57,7 +59,7 @@ export default function AnalyticsPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFacingError | null>(null);
   const [data, setData] = useState<any>(null);
   const [sections, setSections] = useState<AnalyticsSections | null>(null);
   const [topSort, setTopSort] = useState<"qty" | "revenue">("qty");
@@ -76,7 +78,7 @@ export default function AnalyticsPage() {
         format: "csv",
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Export failed");
+      setError(toUserFacingError(e, "Export failed"));
     } finally {
       setExporting(false);
     }
@@ -84,7 +86,7 @@ export default function AnalyticsPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       const [res, sec] = await Promise.all([
         fetchAnalyticsSummary({
@@ -104,7 +106,7 @@ export default function AnalyticsPage() {
       setData(res);
       setSections(sec);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load analytics");
+      setError(toUserFacingError(e, "Failed to load analytics"));
     } finally {
       setLoading(false);
     }
@@ -191,7 +193,7 @@ export default function AnalyticsPage() {
           </div>
 
           {error ? (
-            <Card className="py-0"><CardContent className="p-6 text-center"><div className="text-sm text-destructive">{error}</div><Button size="sm" variant="outline" className="mt-3" onClick={load}>Retry</Button></CardContent></Card>
+            <Card className="py-0"><CardContent className="p-6 text-center"><ErrorMessage message={error?.message} retryable={error?.retryable} onRetry={load} className="text-sm justify-center" /></CardContent></Card>
           ) : loading && !data ? (
             <div className="py-16 text-center text-sm text-muted-foreground">Loading analytics…</div>
           ) : (

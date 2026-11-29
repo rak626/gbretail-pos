@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { useAuthStore, refreshShopCounters } from "@/store/authStore";
 import { fetchCounters, fetchUsers, fetchShop, updateShop, createCounter, deleteCounter } from "@/lib/api";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage, errorAlert } from "@/lib/userFacingError";
+import { showToast } from "@/components/toast";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import ReceiptDrawer, { type ReceiptDraft } from "@/components/settings/ReceiptDrawer";
@@ -80,7 +83,7 @@ export default function SettingsPage() {
         setShopUsers([]);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
+      setError(errorMessage(e, "Failed to save settings"));
     } finally {
       setLoading(false);
     }
@@ -149,9 +152,9 @@ export default function SettingsPage() {
       });
       useAuthStore.setState({ shop: data as never });
       setReceiptOpen(false);
-      await notify({ title: "Receipt settings saved", description: "New bills print with this header." });
+      showToast({ title: "Receipt settings saved", description: "New bills print with this header.", category: "success" });
     } catch (e) {
-      setReceiptError(e instanceof Error ? e.message : "Failed to save receipt settings");
+      setReceiptError(errorMessage(e, "Failed to save receipt settings"));
     } finally {
       setReceiptSaving(false);
     }
@@ -184,7 +187,7 @@ export default function SettingsPage() {
       // Header picker reads the login-time list — sync it too.
       await refreshShopCounters();
     } catch (e) {
-      await notify({ title: "Delete failed", description: e instanceof Error ? e.message : "Delete failed", danger: true });
+      await notify(errorAlert(e, "Delete failed"));
     } finally {
       setDeleting(false);
     }
@@ -203,7 +206,7 @@ export default function SettingsPage() {
       // Header picker reads the login-time list — sync it too.
       await refreshShopCounters();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
+      setError(errorMessage(e, "Failed to save settings"));
       setAddOpen(false);
     } finally {
       setAdding(false);
@@ -241,7 +244,7 @@ export default function SettingsPage() {
             <Badge variant="outline">{roleLabel(user.role)}</Badge>
           </div>
 
-          {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">{error}</div>}
+          <ErrorMessage message={error} />
 
           <Card>
             <CardHeader className="py-3 border-b"><CardTitle className="text-sm flex items-center gap-2"><Store className="w-4 h-4" /> Shop Info</CardTitle></CardHeader>

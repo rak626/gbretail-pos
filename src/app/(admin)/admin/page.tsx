@@ -8,6 +8,8 @@ import ShopDialog from "@/components/admin/ShopDialog";
 import { useAuthStore } from "@/store/authStore";
 import { fetchShops, fetchCounters, createShop, updateShop, deleteShop } from "@/lib/api";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage, errorAlert } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { Shield, Store, Plus, Pencil, Monitor, Trash2, RefreshCw, Power, Users, Package, Receipt, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -70,7 +72,7 @@ export default function AdminPage() {
       }
       setCountersByShop(m);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load");
+      setError(errorMessage(e, "Failed to load shops"));
     } finally {
       setLoading(false);
     }
@@ -131,7 +133,7 @@ export default function AdminPage() {
       setDialogAddress("");
       await load();
     } catch (e) {
-      setDialogError(e instanceof Error ? e.message : "Failed");
+      setDialogError(errorMessage(e, "Failed to save shop"));
     } finally {
       setDialogSaving(false);
     }
@@ -150,7 +152,7 @@ export default function AdminPage() {
       await deleteShop(id);
       await load();
     } catch (e) {
-      await notify({ title: "Delete failed", description: e instanceof Error ? e.message : "Delete failed", danger: true });
+      await notify(errorAlert(e, "Delete failed"));
     }
   };
 
@@ -170,7 +172,7 @@ export default function AdminPage() {
       await updateShop(s.id, { isActive: !s.isActive });
       setShops((prev) => prev.map((x) => (x.id === s.id ? { ...x, isActive: !s.isActive } : x)));
     } catch (e) {
-      await notify({ title: "Update failed", description: e instanceof Error ? e.message : "Update failed", danger: true });
+      await notify(errorAlert(e, "Update failed"));
     } finally {
       setBusyId(null);
     }
@@ -188,7 +190,7 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">{error}</div>}
+          <ErrorMessage message={error} />
 
           <Card>
             <CardHeader className="py-2 border-b flex items-center gap-2">

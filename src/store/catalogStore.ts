@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { fetchProductsPaged } from "@/lib/api";
+import { errorMessage } from "@/lib/userFacingError";
 import { db } from "@/db/database";
 import type { Product } from "@/types";
 
@@ -71,12 +72,12 @@ export const useCatalogStore = create<CatalogState>()((set, get) => ({
           products: cached,
           loaded: true,
           loading: false,
-          error: cached.length ? "" : e instanceof Error ? e.message : "Failed to load catalog",
+          error: cached.length ? "" : errorMessage(e, "Failed to load catalog"),
           cachedAt: cached.length ? Math.max(...cached.map((p) => p.cachedAt ?? 0)) : null,
           isStale: stale,
         });
       } catch {
-        set({ loading: false, error: e instanceof Error ? e.message : "Failed to load catalog" });
+        set({ loading: false, error: errorMessage(e, "Failed to load catalog") });
       }
     }
   },

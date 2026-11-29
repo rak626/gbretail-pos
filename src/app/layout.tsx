@@ -7,6 +7,8 @@ import { ConfirmProvider } from "@/components/confirm-dialog";
 import AuthGuard from "@/components/AuthGuard";
 import AuthStoreBridge from "@/components/AuthStoreBridge";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ToastViewport } from "@/components/toast";
+import GlobalErrorHandler from "@/components/GlobalErrorHandler";
 
 const inter = Inter({ subsets: ["latin"], display: "swap" });
 
@@ -49,6 +51,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`h-full flex flex-col ${inter.className}`}>
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
           <ConfirmProvider>
+            <ToastViewport />
+            <GlobalErrorHandler />
             <ErrorBoundary>
               <AuthStoreBridge />
               <AuthGuard>{children}</AuthGuard>

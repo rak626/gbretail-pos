@@ -10,6 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import SearchBox from "@/components/SearchBox";
 import { formatINR } from "@/lib/utils";
 import { fetchCustomersPaged } from "@/lib/api";
+import { toUserFacingError, type UserFacingError } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import type { Customer } from "@/db/database";
 import CustomerDrawer from "@/components/customers/CustomerDrawer";
 import CustomerFormDialog from "@/components/customers/CustomerFormDialog";
@@ -61,7 +63,7 @@ export default function CustomersPage() {
   const [hasBalance, setHasBalance] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const offline = useOnlineStore((s) => !s.online);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFacingError | null>(null);
   const [stats, setStats] = useState<{ totalCustomers: number; active30d: number; withDues: { count: number; amount: number }; withoutDues: number; topSpender: { name: string; totalSpent: number } | null } | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -79,7 +81,7 @@ export default function CustomersPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       const data = await fetchCustomersPaged({
         q: q.trim() || undefined,
@@ -97,7 +99,7 @@ export default function CustomersPage() {
       if (data.stats) setStats(data.stats as any);
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
-      setError(e instanceof Error ? e.message : "Failed to load customers");
+      setError(toUserFacingError(e, "Failed to load customers"));
       setCustomers([]);
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -278,8 +280,7 @@ export default function CustomersPage() {
             <CardContent className="p-0">
               {error ? (
                 <div className="p-6 text-center">
-                  <div className="text-sm text-destructive font-medium">{error}</div>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={() => load(page, search, sortBy, sortOrder, hasBalance)}>Retry</Button>
+                  <ErrorMessage message={error?.message} retryable={error?.retryable} onRetry={() => load(page, search, sortBy, sortOrder, hasBalance)} className="text-sm font-medium justify-center" />
                 </div>
               ) : customers.length === 0 && !loading ? (
                 <div className="p-10 text-center">

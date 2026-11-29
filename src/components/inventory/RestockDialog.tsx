@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { formatINR } from "@/lib/utils";
 import { isLowStock, isOutOfStock, lowStockThresholdOf } from "@/lib/stock";
 import { PackagePlus } from "lucide-react";
+import { ErrorMessage } from "@/components/ui/error-message";
 import type { Product } from "./types";
 
 type Props = {
@@ -140,9 +141,7 @@ export default function RestockDialog({
               <div>• <span className="font-medium">Edit</span> = fix name / barcode typo.</div>
             </div>
 
-            {error && (
-              <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-2.5 py-1.5 text-xs font-medium text-destructive">{error}</div>
-            )}
+            <ErrorMessage message={error} />
           </div>
         )}
         <DialogFooter className="p-4 gap-3 sm:justify-end border-t">

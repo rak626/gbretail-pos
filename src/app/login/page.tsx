@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuthStore } from "@/store/authStore";
 import { loginApi, fetchMe } from "@/lib/authApi";
-import { fetchCounters } from "@/lib/api";
+import { toUserFacingError } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
+import { ApiError, fetchCounters } from "@/lib/api";
 import { useOnlineStore } from "@/store/onlineStore";
 import { LogIn, User, AlertCircle, WifiOff } from "lucide-react";
 
@@ -24,13 +26,8 @@ export default function LoginPage() {
   const online = useOnlineStore((s) => s.online);
   const [reason, setReason] = useState("");
 
-  const REASON_TEXT: Record<string, string> = {
-    ACCOUNT_DISABLED: "This account was disabled — contact your owner.",
-    SHOP_DISABLED: "This shop was disabled — contact the administrator.",
-    SESSION_REVOKED: "Signed out (password changed or sessions revoked) — login again.",
-    REUSE_DETECTED: "Suspicious session reuse detected — all sessions revoked, login again.",
-    TOKEN_EXPIRED: "Session expired — login again.",
-  };
+  const KNOWN_REASONS = new Set(["ACCOUNT_DISABLED", "SHOP_DISABLED", "SESSION_REVOKED", "REUSE_DETECTED", "TOKEN_EXPIRED"]);
+  const reasonMessage = (code: string) => toUserFacingError(new ApiError("", 401, code)).message;
 
   const takeNext = (): string | null => {
     try {
@@ -112,8 +109,12 @@ export default function LoginPage() {
       // SUPER_ADMIN never bills (owner & counter-staff only) — land on admin
       router.replace(takeNext() ?? (user.role === "SUPER_ADMIN" ? "/admin" : "/"));
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Login failed";
-      setError(msg);
+      const safe = toUserFacingError(err, "Login failed — check your email and password.");
+      setError(
+        err instanceof ApiError && err.status === 401
+          ? "Email or password is incorrect."
+          : safe.message
+      );
     } finally {
       setLoading(false);
     }
@@ -174,16 +175,11 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && (
-              <div className="flex items-start gap-2 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-xs text-destructive">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
-            {!error && reason && REASON_TEXT[reason] && (
+            <ErrorMessage message={error} />
+            {!error && reason && KNOWN_REASONS.has(reason) && (
               <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-500/30 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{REASON_TEXT[reason]}</span>
+                <span>{reasonMessage(reason)}</span>
               </div>
             )}
             {info && <div className="text-xs text-primary font-medium">{info}</div>}

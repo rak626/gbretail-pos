@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { ErrorMessage } from "@/components/ui/error-message";
 
 type Props = {
   open: boolean;
@@ -43,9 +44,7 @@ export default function ShopDialog({ open, onOpenChange, editingId, name, setNam
             <Label className="text-[13px]">Address</Label>
             <Input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Main Bazaar" className="h-10 text-sm" maxLength={500} />
           </div>
-          {error && (
-            <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-2.5 py-1.5 text-[13px] font-medium text-destructive">{error}</div>
-          )}
+          <ErrorMessage message={error} className="text-[13px]" />
           <DialogFooter className="p-0 pt-1 gap-3 sm:justify-end">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving} className="h-10 px-5">
               Cancel

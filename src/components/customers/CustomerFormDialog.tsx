@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createCustomer, updateCustomer } from "@/lib/api";
+import { errorMessage } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import type { Customer } from "@/db/database";
 import { useOnlineStore } from "@/store/onlineStore";
 import { OFFLINE_REASON } from "@/hooks/useOfflineBlock";
@@ -88,9 +90,7 @@ export default function CustomerFormDialog({ open, onOpenChange, customer, onSav
       onSaved(saved);
       onOpenChange(false);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Failed to save";
-      if (msg.includes("already exists") || msg.includes("Phone already")) setError("Customer with this phone already exists");
-      else setError(msg);
+      setError(errorMessage(e, "Failed to save customer"));
     } finally {
       setSaving(false);
     }
@@ -140,7 +140,7 @@ export default function CustomerFormDialog({ open, onOpenChange, customer, onSav
             <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="e.g., Wholesaler, pays on 15th, prefers UPI" rows={2} className="text-sm min-h-[48px] resize-none" />
           </div>
 
-          {error && <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-2.5 py-2 text-xs font-medium text-destructive">{error}</div>}
+          <ErrorMessage message={error} />
         </div>
 
         <DialogFooter className="p-4 shrink-0">

@@ -16,6 +16,8 @@ import { fetchCustomers, fetchLedger, fetchDueToday, createLedgerEntry, settleLe
 import type { Customer } from "@/db/database";
 import { useAuthStore } from "@/store/authStore";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage, toUserFacingError, errorAlert, type UserFacingError } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { BookOpen, Plus, Search, Calendar, Phone, User, CheckCircle2, AlertTriangle, Clock3, Wallet, Undo2, Trash2 } from "lucide-react";
 
@@ -57,7 +59,7 @@ export default function LedgerPage() {
     pending: { count: 0, amount: 0 },
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFacingError | null>(null);
 
   // add dialog state
   const [addOpen, setAddOpen] = useState(false);
@@ -97,7 +99,7 @@ export default function LedgerPage() {
     const qq = q !== undefined ? q : search;
     if (qq && (qq.startsWith(" ") || (qq.trim().length > 0 && qq.trim().length < 2))) return;
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       // dueToday filter handled via /api/ledger?filter=dueToday; we use fetchLedger for all except we could use dueToday endpoint
       const data = await fetchLedger({ filter: ff, q: qq.trim() || undefined, limit: 100 });
@@ -105,7 +107,7 @@ export default function LedgerPage() {
       setTotal(data.total);
       setStats(data.stats);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load khata");
+      setError(toUserFacingError(e, "Failed to load khata"));
       setEntries([]);
     } finally {
       setLoading(false);
@@ -150,7 +152,7 @@ export default function LedgerPage() {
         setTotal(data.total);
         setStats(data.stats);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed"))
+      .catch((e) => setError(toUserFacingError(e, "Failed")))
       .finally(() => setLoading(false));
   };
 
@@ -243,7 +245,7 @@ export default function LedgerPage() {
       setFormError("");
       await load();
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Failed to create");
+      setFormError(errorMessage(e, "Failed to create entry"));
     } finally {
       setSaving(false);
     }
@@ -261,7 +263,7 @@ export default function LedgerPage() {
       await settleLedgerEntry(e.id, "settle");
       await load();
     } catch (err) {
-      await notify({ title: "Settle failed", description: err instanceof Error ? err.message : "Settle failed", danger: true });
+      await notify(errorAlert(err, "Settle failed"));
     }
   };
   const handleReopen = async (e: LedgerEntryUI) => {
@@ -276,7 +278,7 @@ export default function LedgerPage() {
       await settleLedgerEntry(e.id, "reopen");
       await load();
     } catch (err) {
-      await notify({ title: "Reopen failed", description: err instanceof Error ? err.message : "Reopen failed", danger: true });
+      await notify(errorAlert(err, "Reopen failed"));
     }
   };
 
@@ -380,8 +382,7 @@ export default function LedgerPage() {
             <CardContent className="p-0">
               {error ? (
                 <div className="p-6 text-center">
-                  <div className="text-sm text-destructive font-medium">{error}</div>
-                  <Button variant="outline" size="sm" className="mt-3" onClick={() => load()}>Retry</Button>
+                  <ErrorMessage message={error?.message} retryable={error?.retryable} onRetry={() => load()} className="text-sm font-medium justify-center" />
                 </div>
               ) : entries.length === 0 && !loading ? (
                 <div className="p-10 text-center">

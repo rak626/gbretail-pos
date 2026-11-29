@@ -16,6 +16,8 @@ import { useReceiptMeta } from "@/hooks/useReceiptMeta";
 import { ArrowLeft, Calendar, User, Phone, CreditCard, ShoppingBag, Printer, Receipt } from "lucide-react";
 import type { Order } from "@/db/database";
 import { fetchOrder } from "@/lib/api";
+import { errorMessage } from "@/lib/userFacingError";
+import { ErrorMessage } from "@/components/ui/error-message";
 
 export default function OrderDetailPage() {
   const params = useParams<{ id: string }>();
@@ -34,7 +36,7 @@ export default function OrderDetailPage() {
         const o = await fetchOrder(id as string);
         setOrder(o as unknown as typeof order);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load");
+        setError(errorMessage(e, "Failed to load order"));
       } finally {
         setLoading(false);
       }
@@ -94,7 +96,7 @@ export default function OrderDetailPage() {
             <Card className="py-10 text-center text-sm text-muted-foreground">Loading order…</Card>
           ) : error ? (
             <Card className="py-10 text-center">
-              <div className="text-sm font-medium text-destructive">{error}</div>
+              <ErrorMessage message={error} className="text-sm font-medium justify-center" />
               <Link href="/orders"><Button variant="outline" size="sm" className="mt-3">Back</Button></Link>
             </Card>
           ) : order ? (

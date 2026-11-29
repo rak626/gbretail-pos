@@ -2,6 +2,8 @@ import { create } from "zustand";
 import { API_BASE } from "@/lib/apiClient";
 import { useCartStore } from "@/store/cartStore";
 import { syncQueuedOrders } from "@/lib/api";
+import { showToast } from "@/components/toast";
+import { toastAlert } from "@/lib/userFacingError";
 
 const HEARTBEAT_MS = 5_000;
 const TIMEOUT_MS = 5_000;
@@ -68,7 +70,9 @@ async function runCheck() {
       mirrorToCart(true);
       if (!syncing) {
         syncing = true;
-        void syncQueuedOrders().then(() => { syncing = false; }).catch(() => { syncing = false; });
+        void syncQueuedOrders()
+          .then(() => { syncing = false; })
+          .catch((e) => { syncing = false; showToast(toastAlert(e, "Sync failed")); });
       }
     } else {
       useOnlineStore.setState({ lastChecked: Date.now() });
@@ -87,7 +91,9 @@ async function onBrowserOnline() {
   await runCheck();
   if (!syncing) {
     syncing = true;
-    void syncQueuedOrders().then(() => { syncing = false; }).catch(() => { syncing = false; });
+    void syncQueuedOrders()
+      .then(() => { syncing = false; })
+      .catch((e) => { syncing = false; showToast(toastAlert(e, "Sync failed")); });
   }
 }
 function onBrowserOffline() {

@@ -19,6 +19,9 @@ import {
 import type { MasterProduct, ShopProduct, ShopProductBatch, ShopProductView } from "@/types";
 import { fetchMe } from "@/lib/authApi";
 import { useConfirm } from "@/components/confirm-dialog";
+import { errorMessage, toUserFacingError, errorAlert, toastAlert, type UserFacingError } from "@/lib/userFacingError";
+import { showToast } from "@/components/toast";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { useAuthStore } from "@/store/authStore";
 import { downloadCsv } from "@/lib/inventoryCsv";
@@ -45,7 +48,7 @@ export default function InventoryPage() {
   const [sortBy, setSortBy] = useState<"name" | "stock" | "category" | "recent">("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<UserFacingError | null>(null);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [meta, setMeta] = useState<{
@@ -136,7 +139,7 @@ export default function InventoryPage() {
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
-    setError("");
+    setError(null);
     try {
       const q = s && s.trim().length >= SEARCH_MIN && !s.startsWith(" ") ? s.trim() : undefined;
       const data = await fetchMasterProducts(
@@ -149,7 +152,7 @@ export default function InventoryPage() {
       setPage(data.page);
     } catch (e) {
       if ((e as Error)?.name === "AbortError") return;
-      setError(e instanceof Error ? e.message : "Failed to load catalog");
+      setError(toUserFacingError(e, "Failed to load catalog"));
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -400,7 +403,7 @@ export default function InventoryPage() {
       setOpen(false);
       setEditing(null);
     } catch (e) {
-      setFormError(e instanceof Error ? e.message : "Failed to save");
+      setFormError(errorMessage(e, "Failed to save product"));
     } finally {
       setSaving(false);
     }
@@ -426,9 +429,9 @@ export default function InventoryPage() {
       }
       await loadShopProducts();
       await loadMasterProducts({ pageNum: page });
-      await notify({ title: enable ? "Product enabled" : "Product disabled", description: `${mp.name} is now ${enable ? "available" : "hidden"} at this shop.` });
+      showToast({ title: enable ? "Product enabled" : "Product disabled", description: `${mp.name} is now ${enable ? "available" : "hidden"} at this shop.`, category: "success" });
     } catch (e) {
-      await notify({ title: "Action failed", description: e instanceof Error ? e.message : "Unknown error", danger: true });
+      showToast(toastAlert(e, "Action failed"));
     }
   };
 
@@ -479,7 +482,7 @@ export default function InventoryPage() {
       setRestockOpen(false);
       setRestockShopProduct(null);
     } catch (e) {
-      setRestockError(e instanceof Error ? e.message : "Restock failed");
+      setRestockError(errorMessage(e, "Restock failed"));
     } finally {
       setRestockSaving(false);
     }
@@ -500,7 +503,7 @@ export default function InventoryPage() {
       await loadShopProducts();
       await loadMasterProducts({ pageNum: page });
     } catch (e) {
-      await notify({ title: "Delete failed", description: e instanceof Error ? e.message : "Delete failed", danger: true });
+      await notify(errorAlert(e, "Delete failed"));
     }
   };
 
@@ -512,7 +515,7 @@ export default function InventoryPage() {
       await loadShopProducts();
       void loadMeta();
     } catch (e) {
-      await notify({ title: "Stock update failed", description: e instanceof Error ? e.message : "Stock update failed", danger: true });
+      showToast(toastAlert(e, "Stock update failed"));
     }
   };
 
@@ -535,9 +538,9 @@ export default function InventoryPage() {
       const rows = all.map((r) => Object.values(r).join(",")).join("\n");
       const csvContent = `${headers}\n${rows}`;
       downloadCsv(`inventory-${new Date().toISOString().slice(0, 10)}.csv`, csvContent);
-      await notify({ title: `Exported ${all.length} products`, description: "CSV downloaded." });
+      showToast({ title: `Exported ${all.length} products`, description: "CSV downloaded.", category: "success" });
     } catch (e) {
-      await notify({ title: "Export failed", description: e instanceof Error ? e.message : "Export failed", danger: true });
+      showToast(toastAlert(e, "Export failed"));
     }
   };
 
@@ -576,9 +579,9 @@ export default function InventoryPage() {
         await loadShopProducts();
         void loadMeta();
         setImportOpen(false);
-        await notify({ title: `Import done: ${res.count} added`, description: skipped ? `${skipped} rows skipped` : "All rows imported." });
+        showToast({ title: `Import done: ${res.count} added`, description: skipped ? `${skipped} rows skipped` : "All rows imported.", category: "success" });
       } catch (e) {
-        await notify({ title: "Import failed", description: e instanceof Error ? e.message : "Import failed", danger: true });
+        showToast(toastAlert(e, "Import failed"));
       }
     } finally {
       setImporting(false);
@@ -655,8 +658,7 @@ export default function InventoryPage() {
                   <div className="py-16 text-center text-sm text-muted-foreground">Loading inventory…</div>
                 ) : error ? (
                   <div className="py-10 text-center">
-                    <div className="text-sm font-medium text-destructive">{error}</div>
-                    <Button variant="outline" size="sm" className="mt-3" onClick={() => void loadMasterProducts({ pageNum: 1 })}>Retry</Button>
+                    <ErrorMessage message={error?.message} retryable={error?.retryable} onRetry={() => void loadMasterProducts({ pageNum: 1 })} className="text-sm font-medium justify-center" />
                   </div>
                 ) : filtered.length === 0 ? (
                   <div className="py-16 text-center">

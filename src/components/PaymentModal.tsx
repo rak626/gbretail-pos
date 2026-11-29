@@ -7,6 +7,7 @@ import { generateReceiptHTML, printReceiptHTML, type ReceiptPayment } from "@/li
 import { derivePayments } from "@/lib/receipt/payments";
 import { createOrder, settleOrder, fetchOrder } from "@/lib/api";
 import { ApiError } from "@/lib/api";
+import { errorMessage } from "@/lib/userFacingError";
 import { useAuthStore } from "@/store/authStore";
 import { useOnlineStore } from "@/store/onlineStore";
 import { useReceiptShop } from "@/hooks/useReceiptShop";
@@ -146,8 +147,7 @@ export default function PaymentModal() {
       setSaveError(null);
       return order as unknown as { orderNumber: string; customer?: unknown };
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Save failed";
-      setSaveError(`${msg} — safe to retry, this bill won't be charged twice.`);
+      setSaveError(`${errorMessage(e, "Save failed")} — safe to retry, this bill won't be charged twice.`);
       return null;
     }
   };
@@ -189,12 +189,11 @@ export default function PaymentModal() {
             setSaveError("Order changed while collecting — re-check it in Pickup order and retry.");
           }
         } catch {
-          setSaveError(e instanceof Error ? e.message : "Settle conflict — retry.");
+          setSaveError(errorMessage(e, "Settle conflict — retry."));
         }
         return null;
       }
-      const msg = e instanceof Error ? e.message : "Settle failed";
-      setSaveError(`${msg} — safe to retry, nothing was charged twice.`);
+      setSaveError(`${errorMessage(e, "Settle failed")} — safe to retry, nothing was charged twice.`);
       return null;
     }
   };
