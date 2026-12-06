@@ -53,6 +53,8 @@ export type ShopProduct = {
   masterProduct: MasterProduct;
   isEnabled: boolean;
   shopPrice: number | null;
+  /** Per-kg rate for loose-weight items at this shop; overrides MasterProduct.ratePerKg. */
+  shopRatePerKg?: number | null;
   costPrice: number;
   stockQuantity: number;
   lowStockThreshold: number;

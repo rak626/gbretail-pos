@@ -232,6 +232,14 @@ describe("shop-product API layer", () => {
     expect(fallback.price).toBe(100);
   });
 
+  it("toBillingProduct prefers the shop per-kg rate over the master rate", async () => {
+    const overridden = api.toBillingProduct(makeShopProduct({ shopRatePerKg: 75 }));
+    expect(overridden.rate_per_kg).toBe(75);
+
+    const masterRate = api.toBillingProduct(makeShopProduct({ shopRatePerKg: null }));
+    expect(masterRate.rate_per_kg).toBe(60);
+  });
+
   it("deprecated wrappers delegate to the shop-product endpoints", async () => {
     const shopProduct = makeShopProduct();
     const searchSpy = spyFetch({ shopProducts: [shopProduct], total: 1, page: 1, limit: 10 });

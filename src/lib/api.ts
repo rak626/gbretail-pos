@@ -65,7 +65,7 @@ export function toBillingProduct(sp: ShopProduct): Product {
     id: sp.id,
     name: mp.name,
     is_loose: mp.is_loose,
-    rate_per_kg: mp.ratePerKg,
+    rate_per_kg: sp.shopRatePerKg ?? mp.ratePerKg,
     price: sp.shopPrice ?? mp.basePrice,
     costPrice: sp.costPrice ?? 0,
     barcode: sp.shopBarcode ?? mp.barcode,
@@ -92,7 +92,11 @@ export async function fetchProducts(
   return data.shopProducts.map(toBillingProduct);
 }
 
-/** @deprecated Use fetchShopProductsPaged + toBillingProduct. */
+/**
+ * @deprecated Use fetchShopProductsPaged + toBillingProduct.
+ * `sortBy`/`sortOrder` are accepted for call-site compatibility but ignored:
+ * the backend owns ordering and is not passed these values.
+ */
 export async function fetchProductsPaged(
   params?: { search?: string; category?: string; limit?: number; page?: number; stock?: ProductStockFilter; sortBy?: ProductSortBy; sortOrder?: "asc" | "desc" },
   opts?: { signal?: AbortSignal }
@@ -106,7 +110,11 @@ export async function fetchProductsMeta(opts?: { signal?: AbortSignal }) {
   return fetchShopProductsMeta(opts);
 }
 
-/** @deprecated Use fetchShopProductBatches. */
+/**
+ * @deprecated Use fetchShopProductBatches.
+ * `shopId` is accepted for call-site compatibility but ignored: the backend
+ * derives shop scope from the JWT and never trusts a query shopId.
+ */
 export async function fetchProductBatches(params?: { productId?: string; shopId?: string; activeOnly?: boolean }, opts?: { signal?: AbortSignal }) {
   return fetchShopProductBatches({ shopProductId: params?.productId, activeOnly: params?.activeOnly }, opts);
 }
