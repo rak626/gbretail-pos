@@ -24,19 +24,6 @@ export type Product = {
   cachedAt?: number | null;
 };
 
-export type ProductBatch = {
-  id: string;
-  productId: string;
-  shopId: string;
-  batchNo: string;
-  expiryDate: string | null;
-  mrp: number | null;
-  costPrice: number;
-  quantity: number;
-  receivedAt: string;
-  deletedAt: string | null;
-};
-
 /** Master catalog — global product definition shared across all shops. */
 export type MasterProduct = {
   id: string;
@@ -47,6 +34,8 @@ export type MasterProduct = {
   is_loose: boolean;
   unit: string;
   basePrice: number | null;
+  /** Per-kg rate for loose-weight items; the shop product may override it. */
+  ratePerKg?: number | null;
   imageUrl: string | null;
   preset_weights: number[];
   preset_prices: number[];
@@ -89,6 +78,20 @@ export type ShopProductBatch = {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+/** Per-shop low-stock alert with a per-user read flag (backend shapes `threshold`). */
+export type StockAlert = {
+  id: string;
+  shopId: string;
+  shopProductId: string;
+  nameSnapshot: string;
+  stockQuantity: number;
+  threshold: number;
+  unit: string;
+  resolvedAt: string | null;
+  createdAt: string;
+  read: boolean;
 };
 
 export type LowStockWarning = {
