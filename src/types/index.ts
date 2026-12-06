@@ -121,6 +121,23 @@ export type OrderItem = {
   category?: string | null;
 };
 
+/** Line sent to `POST /api/orders`. Custom lines carry a null shop-product id. */
+export type CheckoutOrderItem = {
+  /** The cart's productId is the shop-product id from `toBillingProduct`. */
+  shopProductId: string | null;
+  /** FEFO allocation is server-owned; clients omit this and the backend assigns it. */
+  shopProductBatchId?: string | null;
+  name: string;
+  price: number;
+  unit: string;
+  quantity?: number | null;
+  weight?: number | null;
+  lineTotal: number;
+  isCustom: boolean;
+  costPrice?: number | null;
+  category?: string | null;
+};
+
 /** Shop product view for POS inventory - combines MasterProduct + ShopProduct */
 export type ShopProductView = {
   id: string;
