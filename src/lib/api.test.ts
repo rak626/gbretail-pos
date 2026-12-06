@@ -3,6 +3,11 @@ import { setMemoryTokenStore } from "./apiClient";
 import type { MasterProduct, ShopProduct } from "@/types";
 import * as api from "./api";
 
+const { invalidate } = vi.hoisted(() => ({ invalidate: vi.fn() }));
+vi.mock("@/store/catalogStore", () => ({
+  useCatalogStore: { getState: () => ({ invalidate }) },
+}));
+
 const BASE = "http://localhost:4000";
 
 function jsonResponse(data: unknown) {
@@ -72,6 +77,7 @@ describe("shop-product API layer", () => {
   beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_API_URL", BASE);
     setMemoryTokenStore({ getState: () => ({ accessToken: "test-token" }) });
+    invalidate.mockClear();
   });
 
   afterEach(() => {
@@ -113,6 +119,36 @@ describe("shop-product API layer", () => {
       method: "POST",
       body: { delta: -3 },
     });
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
+
+  it("propagates stock-adjustment errors without invalidating the catalog", async () => {
+    const spy = vi.fn(async () => new Response(JSON.stringify({ error: "Insufficient stock", code: "VALIDATION" }), {
+      status: 400,
+      headers: { "Content-Type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", spy);
+
+    await expect(api.adjustStock("sp1", -99)).rejects.toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it("omits the stock filter when it is 'all'", async () => {
+    const spy = spyFetch({ shopProducts: [], total: 0, page: 1, limit: 10 });
+
+    await api.fetchShopProductsPaged({ stock: "all", limit: 10 });
+
+    expect(lastCall(spy).url).toBe(`${BASE}/api/shop-products?limit=10`);
+  });
+
+  it("forwards the caller's abort signal to the request", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const spy = spyFetch({ alerts: [], unread: 0 });
+
+    await api.fetchStockAlerts({ signal: controller.signal });
+
+    expect((spy.mock.calls.at(-1)?.[1]?.signal as AbortSignal).aborted).toBe(true);
   });
 
   it("fetches stock alerts and marks one read", async () => {

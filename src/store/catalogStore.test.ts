@@ -120,17 +120,34 @@ describe("catalogStore", () => {
       shopId: "shop-1",
       cachedAt: Date.now(),
     };
-    vi.mocked(db.products.where).mockReturnValue({
-      equals: vi.fn(() => ({ toArray: vi.fn(async () => [cached]) })),
-    } as unknown as ReturnType<typeof db.products.where>);
+    const equals = vi.fn(() => ({ toArray: vi.fn(async () => [cached]) }));
+    vi.mocked(db.products.where).mockReturnValue({ equals } as unknown as ReturnType<typeof db.products.where>);
     vi.mocked(fetchShopProductsPaged).mockRejectedValue(new Error("offline"));
 
     await useCatalogStore.getState().loadCatalog(false, "shop-1");
 
     expect(db.products.where).toHaveBeenCalledWith("shopId");
+    expect(equals).toHaveBeenCalledWith("shop-1");
+    expect(db.products.toArray).not.toHaveBeenCalled();
     expect(useCatalogStore.getState().products).toEqual([cached]);
     expect(useCatalogStore.getState().loaded).toBe(true);
     expect(useCatalogStore.getState().error).toBe("");
     expect(useCatalogStore.getState().isStale).toBe(false);
+  });
+
+  it("offline fallback excludes cached rows from another shop", async () => {
+    const inShop: Product = { id: "sp-mine", name: "Mine", category: "Grains", is_loose: false, costPrice: 10, price: 20, shopId: "shop-1", cachedAt: Date.now() };
+    const otherShop: Product = { id: "sp-other", name: "Other", category: "Grains", is_loose: false, costPrice: 10, price: 20, shopId: "shop-2", cachedAt: Date.now() };
+    const equals = vi.fn(() => ({ toArray: vi.fn(async () => [inShop]) }));
+    vi.mocked(db.products.where).mockReturnValue({ equals } as unknown as ReturnType<typeof db.products.where>);
+    vi.mocked(db.products.toArray).mockResolvedValue([inShop, otherShop]);
+    vi.mocked(fetchShopProductsPaged).mockRejectedValue(new Error("offline"));
+
+    await useCatalogStore.getState().loadCatalog(false, "shop-1");
+
+    expect(equals).toHaveBeenCalledWith("shop-1");
+    expect(useCatalogStore.getState().products).toEqual([inShop]);
+    expect(useCatalogStore.getState().products).not.toContainEqual(otherShop);
+    expect(db.products.toArray).not.toHaveBeenCalled();
   });
 });

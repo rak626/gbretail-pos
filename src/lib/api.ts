@@ -40,7 +40,12 @@ export async function fetchShopProductsMeta(opts?: { signal?: AbortSignal }) {
 
 /** Apply a signed stock delta; the server enforces non-negativity and alerts. */
 export async function adjustStock(shopProductId: string, delta: number, opts?: { signal?: AbortSignal }) {
-  return apiClient.post<{ shopProduct: ShopProduct }>(`/api/shop-products/${shopProductId}/stock`, { delta }, opts);
+  const data = await apiClient.post<{ shopProduct: ShopProduct }>(`/api/shop-products/${shopProductId}/stock`, { delta }, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Low-stock alerts for the caller's shop, newest first, with per-user unread count. */
