@@ -15,7 +15,6 @@ import {
   adjustStock,
   createShopProductBatch,
   fetchShopProductBatches,
-  createMasterProductsBatch,
 } from "@/lib/api";
 import type { MasterProduct, Product, ShopProduct, ShopProductBatch, ShopProductView } from "@/types";
 import { fetchMe } from "@/lib/authApi";
@@ -32,7 +31,6 @@ import ProductTable from "@/components/inventory/ProductTable";
 import AddProductsTable from "@/components/inventory/AddProductsTable";
 import ProductDialog from "@/components/inventory/ProductDialog";
 import RestockDialog from "@/components/inventory/RestockDialog";
-import ImportDialog from "@/components/inventory/ImportDialog";
 import { inventoryCapabilities, type Role } from "@/lib/inventoryPermissions";
 import { emptyShopProductForm, type InventoryTab, type ProductSortBy, type ShopProductForm } from "@/components/inventory/types";
 import { nearestBatchExpiry } from "@/lib/stock";
@@ -103,11 +101,6 @@ export default function InventoryPage() {
   const [restockMrp, setRestockMrp] = useState("");
   const [restockSaving, setRestockSaving] = useState(false);
   const [restockError, setRestockError] = useState("");
-
-  // import dialog (master catalog — owner only in this screen)
-  const [importOpen, setImportOpen] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [importProgress, setImportProgress] = useState("");
 
   // Refresh the grant from the server; persisted client state can be stale.
   useEffect(() => {
@@ -546,47 +539,6 @@ export default function InventoryPage() {
     }
   };
 
-  const handleImport = async (importRows: Array<Record<string, string>>) => {
-    if (!capabilities.manage || (await block())) return;
-    setImporting(true);
-    setImportProgress("");
-    try {
-      const items: Record<string, unknown>[] = [];
-      let skipped = 0;
-      for (const r of importRows) {
-        const name = (r.name || "").trim();
-        if (!name) { skipped++; continue; }
-        const typeRaw = (r.type || r.kind || "packaged").toLowerCase();
-        const isLoose = typeRaw.startsWith("loose");
-        const sell = Number(r.sellprice ?? r.sellPrice ?? r.price ?? r.rate ?? "");
-        const cost = Number(r.costprice ?? r.costPrice ?? r.cost ?? 0);
-        if (isLoose && (!sell || sell <= 0)) { skipped++; continue; }
-        if (!isLoose && (isNaN(sell) || sell < 0)) { skipped++; continue; }
-        if (isNaN(cost) || cost < 0) { skipped++; continue; }
-        items.push({
-          name,
-          category: (r.category || "Staples").trim() || "Staples",
-          brand: (r.brand || "").trim() || null,
-          barcode: (r.barcode || "").trim() || null,
-          is_loose: isLoose,
-          unit: (r.unit || (isLoose ? "kg" : "pcs")).trim() || "pcs",
-          basePrice: sell,
-          imageUrl: (r.imageurl || r.photo || "").trim() || null,
-        });
-      }
-      setImportProgress(`Uploading ${items.length} rows…`);
-      const res = await createMasterProductsBatch(items);
-      setImportOpen(false);
-      await refresh();
-      showToast({ title: `Import done: ${res.count} added`, description: skipped ? `${skipped} rows skipped` : undefined, category: "success" });
-    } catch (e) {
-      showToast(toastAlert(e, "Import failed"));
-    } finally {
-      setImporting(false);
-      setImportProgress("");
-    }
-  };
-
   const isFiltered = search.trim() !== "" || category !== "All";
 
   return (
@@ -635,9 +587,6 @@ export default function InventoryPage() {
               sortOrder={sortOrder}
               onSort={pickSort}
               onExport={handleExport}
-              onImportClick={() => setImportOpen(true)}
-              offline={offline}
-              offlineReason={reason}
               resultCount={tab === "add" ? masterRows.length : rows.length}
             />
 
@@ -753,16 +702,6 @@ export default function InventoryPage() {
               offline={offline}
               offlineReason={reason}
               onSave={() => void handleRestock()}
-            />
-          )}
-
-          {capabilities.manage && (
-            <ImportDialog
-              open={importOpen}
-              onOpenChange={setImportOpen}
-              importing={importing}
-              progress={importProgress}
-              onImport={(importRows) => void handleImport(importRows)}
             />
           )}
         </>

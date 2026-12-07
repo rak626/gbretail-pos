@@ -6,7 +6,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import SearchBox from "@/components/SearchBox";
-import { ArrowDownWideNarrow, Download, Search, Upload } from "lucide-react";
+import { ArrowDownWideNarrow, Download, Search } from "lucide-react";
 import type { InventoryCapabilities, InventoryTab, ProductSortBy } from "./types";
 import { SORT_OPTIONS } from "./types";
 
@@ -28,9 +28,6 @@ type Props = {
   sortOrder: "asc" | "desc";
   onSort: (by: ProductSortBy, order: "asc" | "desc") => void;
   onExport: () => void;
-  onImportClick: () => void;
-  offline: boolean;
-  offlineReason?: string;
   resultCount: number;
 };
 
@@ -112,13 +109,6 @@ export default function InventoryToolbar(p: Props) {
             <Button variant="outline" className="h-10 px-3" onClick={p.onExport} title="Download current view as CSV">
               <Download className="w-4 h-4" /> <span className="hidden sm:inline">CSV</span>
             </Button>
-            {p.capabilities.manage && (
-              <>
-                <Button variant="outline" className="h-10 px-3" onClick={p.onImportClick} disabled={p.offline} title={p.offline ? p.offlineReason : undefined}>
-                  <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Import</span>
-                </Button>
-              </>
-            )}
           </div>
         </div>
 
