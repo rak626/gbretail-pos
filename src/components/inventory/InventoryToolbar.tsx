@@ -6,12 +6,15 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import SearchBox from "@/components/SearchBox";
-import { cn } from "@/lib/utils";
-import { ArrowDownWideNarrow, Download, Plus, Search, Upload } from "lucide-react";
-import type { ProductSortBy, ProductStockFilter } from "./types";
-import { SORT_OPTIONS, STOCK_FILTERS } from "./types";
+import { ArrowDownWideNarrow, Download, Search, Upload } from "lucide-react";
+import type { InventoryCapabilities, InventoryTab, ProductSortBy } from "./types";
+import { SORT_OPTIONS } from "./types";
 
 type Props = {
+  tab: InventoryTab;
+  onTab: (tab: InventoryTab) => void;
+  capabilities: InventoryCapabilities;
+  lowCount: number;
   search: string;
   onSearchChange: (v: string) => void;
   onSearch: (trimmed: string) => void;
@@ -21,18 +24,21 @@ type Props = {
   categories: string[];
   category: string;
   onCategory: (c: string) => void;
-  stockFilter: ProductStockFilter;
-  onStockFilter: (f: ProductStockFilter) => void;
   sortBy: ProductSortBy;
   sortOrder: "asc" | "desc";
   onSort: (by: ProductSortBy, order: "asc" | "desc") => void;
-  onAdd: () => void;
   onExport: () => void;
   onImportClick: () => void;
   offline: boolean;
   offlineReason?: string;
   resultCount: number;
 };
+
+const TABS: Array<{ value: InventoryTab; label: string }> = [
+  { value: "catalog", label: "My catalog" },
+  { value: "add", label: "Add products" },
+  { value: "low", label: "Low stock" },
+];
 
 export default function InventoryToolbar(p: Props) {
   const sortValue = `${p.sortBy}:${p.sortOrder}`;
@@ -41,13 +47,33 @@ export default function InventoryToolbar(p: Props) {
     : sortValue === "stock:desc" ? "Stock: high first"
     : sortValue === "price:desc" ? "Price: high first"
     : (SORT_OPTIONS.find((o) => o.value === p.sortBy)?.label ?? "Sort");
+
   return (
     <Card className="py-0 border-primary/20 ring-1 ring-primary/5">
       <CardContent className="p-2 space-y-2.5">
+        <div className="flex gap-1.5" role="tablist" aria-label="Inventory views">
+          {TABS.filter((t) => t.value !== "add" || p.capabilities.enable).map((t) => (
+            <Button
+              key={t.value}
+              variant={p.tab === t.value ? "default" : "outline"}
+              size="sm"
+              role="tab"
+              aria-selected={p.tab === t.value}
+              onClick={() => p.onTab(t.value)}
+              className="h-8"
+            >
+              {t.label}
+              {t.value === "low" && p.lowCount > 0 && (
+                <Badge variant="secondary" className="ml-1.5 h-5 px-1.5 text-[11px]">{p.lowCount}</Badge>
+              )}
+            </Button>
+          ))}
+        </div>
+
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
           <div className="flex items-center gap-2 h-10 px-2 rounded-md border border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 flex-1 min-w-0">
             <SearchBox
-              placeholder="Search name, barcode or category… (min 2 chars, USB scanner ready)"
+              placeholder="Search name or barcode"
               leftIcon={<Search className="w-4 h-4" />}
               value={p.search}
               onValueChange={p.onSearchChange}
@@ -86,12 +112,13 @@ export default function InventoryToolbar(p: Props) {
             <Button variant="outline" className="h-10 px-3" onClick={p.onExport} title="Download current view as CSV">
               <Download className="w-4 h-4" /> <span className="hidden sm:inline">CSV</span>
             </Button>
-            <Button variant="outline" className="h-10 px-3" onClick={p.onImportClick} disabled={p.offline} title={p.offline ? p.offlineReason : "Bulk add from CSV"}>
-              <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Import</span>
-            </Button>
-            <Button onClick={p.onAdd} disabled={p.offline} title={p.offline ? p.offlineReason : "Create a brand-new SKU"} className="h-10 px-5 shrink-0">
-              <Plus className="w-4 h-4" /> New SKU
-            </Button>
+            {p.capabilities.manage && (
+              <>
+                <Button variant="outline" className="h-10 px-3" onClick={p.onImportClick} disabled={p.offline} title={p.offline ? p.offlineReason : undefined}>
+                  <Upload className="w-4 h-4" /> <span className="hidden sm:inline">Import</span>
+                </Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -114,30 +141,9 @@ export default function InventoryToolbar(p: Props) {
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Stock status">
-            {STOCK_FILTERS.map((f) => (
-              <Button
-                key={f.value}
-                variant={p.stockFilter === f.value ? "default" : "outline"}
-                size="sm"
-                onClick={() => p.onStockFilter(f.value)}
-                className={cn("h-7 text-xs", p.stockFilter === f.value && f.value === "low" && "bg-amber-500 hover:bg-amber-500/90", p.stockFilter === f.value && f.value === "out" && "bg-destructive hover:bg-destructive/90")}
-              >
-                {f.label}
-              </Button>
-            ))}
-          </div>
           <span className="text-[11px] text-muted-foreground ml-auto tabular-nums">
-            {p.resultCount} shown • USB scanner: scan → Enter searches
+            {p.resultCount} shown{p.search || p.category !== "All" ? " • filtered" : ""}
           </span>
-          {(p.stockFilter !== "all" || p.search) && (
-            <Badge variant="secondary" className="text-[11px]">
-              filtered
-            </Badge>
-          )}
         </div>
       </CardContent>
     </Card>

@@ -2,39 +2,35 @@
 
 import type { ProductStockFilter, ProductSortBy } from "@/lib/api";
 import type { Product } from "@/db/database";
+import type { InventoryCapabilities } from "@/lib/inventoryPermissions";
 
 export type { ProductStockFilter, ProductSortBy };
-export type { Product };
+export type { Product, InventoryCapabilities };
 
-export type ProductForm = {
-  name: string;
-  category: string;
-  is_loose: boolean;
-  price: string;
+export type InventoryTab = "catalog" | "add" | "low";
+
+/** Editable shop-level fields. Master product fields are platform-owned. */
+export type ShopProductForm = {
+  shopPrice: string;
+  ratePerKg: string;
   costPrice: string;
-  rate_per_kg: string;
-  barcode: string;
-  unit: string;
-  stockQuantity: string;
   lowStockThreshold: string;
-  description: string;
-  imageUrl: string;
+  shopBarcode: string;
+  isOnline: boolean;
+  onlinePrice: string;
 };
 
-export const emptyProductForm: ProductForm = {
-  name: "",
-  category: "Staples",
-  is_loose: false,
-  price: "",
-  costPrice: "",
-  rate_per_kg: "",
-  barcode: "",
-  unit: "pcs",
-  stockQuantity: "100",
-  lowStockThreshold: "10",
-  description: "",
-  imageUrl: "",
-};
+export function emptyShopProductForm(): ShopProductForm {
+  return {
+    shopPrice: "",
+    ratePerKg: "",
+    costPrice: "0",
+    lowStockThreshold: "10",
+    shopBarcode: "",
+    isOnline: false,
+    onlinePrice: "",
+  };
+}
 
 export const SORT_OPTIONS: Array<{ value: ProductSortBy; label: string }> = [
   { value: "name", label: "Name A–Z" },
@@ -46,7 +42,5 @@ export const SORT_OPTIONS: Array<{ value: ProductSortBy; label: string }> = [
 
 export const STOCK_FILTERS: Array<{ value: ProductStockFilter; label: string }> = [
   { value: "all", label: "All stock" },
-  { value: "in", label: "In stock" },
   { value: "low", label: "Low" },
-  { value: "out", label: "Out" },
 ];

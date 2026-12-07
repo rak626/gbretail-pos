@@ -174,7 +174,7 @@ describe("shop-product API layer", () => {
     expect(lastCall(readSpy)).toEqual({ url: `${BASE}/api/stock-alerts/a1/read`, method: "POST", body: undefined });
   });
 
-  it("uses the shop-product batch endpoints, not the deleted /api/products/batches", async () => {
+  it("uses the shop-product batch endpoints", async () => {
     const batch = {
       id: "b1",
       shopProductId: "sp1",
@@ -240,35 +240,4 @@ describe("shop-product API layer", () => {
     expect(masterRate.rate_per_kg).toBe(60);
   });
 
-  it("deprecated wrappers delegate to the shop-product endpoints", async () => {
-    const shopProduct = makeShopProduct();
-    const searchSpy = spyFetch({ shopProducts: [shopProduct], total: 1, page: 1, limit: 10 });
-    const found = await api.fetchProducts({ search: "rice", limit: 10 });
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ id: "sp1", name: "Basmati Rice", price: 120 });
-    expect(lastCall(searchSpy).url).toBe(`${BASE}/api/shop-products?search=rice&limit=10`);
-
-    const pagedSpy = spyFetch({ shopProducts: [shopProduct], total: 1, page: 1, limit: 10 });
-    const paged = await api.fetchProductsPaged({ limit: 10 });
-    expect(paged.products).toHaveLength(1);
-    expect(paged.total).toBe(1);
-    expect(lastCall(pagedSpy).url).toBe(`${BASE}/api/shop-products?limit=10`);
-
-    const metaSpy = spyFetch({ total: 1, low: 0, out: 0, categories: ["Grains"] });
-    await api.fetchProductsMeta();
-    expect(lastCall(metaSpy).url).toBe(`${BASE}/api/shop-products/meta`);
-
-    const batchSpy = spyFetch({ batches: [] });
-    await api.fetchProductBatches({ productId: "sp1" });
-    expect(lastCall(batchSpy).url).toBe(`${BASE}/api/shop-products/batches?shopProductId=sp1&activeOnly=1`);
-
-    const legacyPayload = { productId: "sp1", batchNo: "B2", expiryDate: null, mrp: null, costPrice: 80, quantity: 5 };
-    const createSpy = spyFetch({ batch: { id: "b2" } });
-    await api.createProductBatch(legacyPayload);
-    expect(lastCall(createSpy)).toEqual({
-      url: `${BASE}/api/shop-products/batches`,
-      method: "POST",
-      body: { shopProductId: "sp1", batchNo: "B2", expiryDate: null, mrp: null, costPrice: 80, quantity: 5 },
-    });
-  });
 });

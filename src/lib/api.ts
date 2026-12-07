@@ -8,8 +8,7 @@ export { getQueuedOrdersCount, syncQueuedOrders } from "@/lib/offlineQueue";
 export { fetchShops, fetchShop, fetchCounters, fetchUsers, createShop, updateShop, deleteShop, createCounter, deleteCounter, createUser, updateUser, deleteUser } from "@/lib/adminApi";
 
 // ============================================================================
-// Shop products — the single inventory path. The deprecated wrappers below
-// delegate here and disappear when Task 14 migrates the remaining old screens.
+// Shop products — the single inventory path.
 // ============================================================================
 
 export type ProductStockFilter = "all" | "in" | "low" | "out";
@@ -79,57 +78,6 @@ export function toBillingProduct(sp: ShopProduct): Product {
     shopId: sp.shopId,
     cachedAt: Date.now(),
   };
-}
-
-// ---- Deprecated compatibility wrappers (Task 14 removes these) ----
-
-/** @deprecated Use fetchShopProductsPaged + toBillingProduct. */
-export async function fetchProducts(
-  params?: { search?: string; category?: string; limit?: number; page?: number },
-  opts?: { signal?: AbortSignal }
-) {
-  const data = await fetchShopProductsPaged(params, opts);
-  return data.shopProducts.map(toBillingProduct);
-}
-
-/**
- * @deprecated Use fetchShopProductsPaged + toBillingProduct.
- * `sortBy`/`sortOrder` are accepted for call-site compatibility but ignored:
- * the backend owns ordering and is not passed these values.
- */
-export async function fetchProductsPaged(
-  params?: { search?: string; category?: string; limit?: number; page?: number; stock?: ProductStockFilter; sortBy?: ProductSortBy; sortOrder?: "asc" | "desc" },
-  opts?: { signal?: AbortSignal }
-) {
-  const data = await fetchShopProductsPaged(params, opts);
-  return { products: data.shopProducts.map(toBillingProduct), total: data.total, page: data.page, limit: data.limit };
-}
-
-/** @deprecated Use fetchShopProductsMeta. */
-export async function fetchProductsMeta(opts?: { signal?: AbortSignal }) {
-  return fetchShopProductsMeta(opts);
-}
-
-/**
- * @deprecated Use fetchShopProductBatches.
- * `shopId` is accepted for call-site compatibility but ignored: the backend
- * derives shop scope from the JWT and never trusts a query shopId.
- */
-export async function fetchProductBatches(params?: { productId?: string; shopId?: string; activeOnly?: boolean }, opts?: { signal?: AbortSignal }) {
-  return fetchShopProductBatches({ shopProductId: params?.productId, activeOnly: params?.activeOnly }, opts);
-}
-
-/** @deprecated Use createShopProductBatch. */
-export async function createProductBatch(payload: {
-  productId: string;
-  batchNo: string;
-  expiryDate: string | null;
-  mrp: number | null;
-  costPrice: number;
-  quantity: number;
-}, opts?: { signal?: AbortSignal }) {
-  const { productId, ...rest } = payload;
-  return createShopProductBatch({ shopProductId: productId, ...rest }, opts);
 }
 
 /** ============================================================================
