@@ -161,6 +161,8 @@ export async function fetchShopProducts(params?: {
 export async function enableShopProduct(payload: {
   masterProductId: string;
   shopPrice?: number;
+  /** Per-kg rate for loose items; overrides MasterProduct.ratePerKg at this shop. */
+  shopRatePerKg?: number | null;
   costPrice?: number;
   stockQuantity?: number;
   lowStockThreshold?: number;

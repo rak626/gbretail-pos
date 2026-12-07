@@ -313,6 +313,8 @@ export default function InventoryPage() {
         shopProductId: sp.id,
         isEnabled: sp.isEnabled,
         shopPrice: sp.shopPrice ?? mp.basePrice ?? 0,
+        shopRatePerKg: sp.shopRatePerKg ?? null,
+        masterProduct: mp,
         costPrice: sp.costPrice ?? 0,
         stockQuantity: stock,
         lowStockThreshold: threshold,
@@ -425,6 +427,9 @@ export default function InventoryPage() {
     if (!productTarget || !capabilities.manage || (await block())) return;
     const isLoose = productTarget.kind === "edit" ? productTarget.shopProduct.masterProduct.is_loose : productTarget.master.is_loose;
     const price = Number(isLoose ? form.ratePerKg : form.shopPrice);
+    // Loose items bill from shopRatePerKg (or the master rate when cleared), never shopPrice.
+    const ratePerKg = form.ratePerKg.trim() === "" ? null : price;
+    const pricePayload = isLoose ? { shopRatePerKg: ratePerKg } : { shopPrice: price };
     const cost = Number(form.costPrice);
     const threshold = Number(form.lowStockThreshold);
     if (!Number.isFinite(price) || price < 0) return setFormError("Selling price must be 0 or more");
@@ -437,7 +442,7 @@ export default function InventoryPage() {
       if (productTarget.kind === "enable") {
         await enableShopProduct({
           masterProductId: productTarget.master.id,
-          shopPrice: price,
+          ...pricePayload,
           costPrice: cost,
           lowStockThreshold: threshold,
           shopBarcode: form.shopBarcode.trim() || undefined,
@@ -446,7 +451,7 @@ export default function InventoryPage() {
         });
       } else {
         await updateShopProduct(productTarget.shopProduct.id, {
-          shopPrice: price,
+          ...pricePayload,
           costPrice: cost,
           lowStockThreshold: threshold,
           shopBarcode: form.shopBarcode.trim() || null,

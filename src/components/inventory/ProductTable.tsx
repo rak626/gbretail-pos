@@ -22,12 +22,17 @@ type Props = {
   onToggleEnable: (p: ShopProductView, enable: boolean) => void;
 };
 
+/** Loose rows bill from the shop per-kg rate, then the master rate. */
+function looseRateOf(p: ShopProductView) {
+  return p.shopRatePerKg ?? p.masterProduct.ratePerKg ?? p.basePrice;
+}
+
 /** Price-like projection so stock helpers can compute margin without casts. */
 function priceLike(p: ShopProductView) {
   return {
     is_loose: p.is_loose,
     price: p.shopPrice ?? p.basePrice,
-    rate_per_kg: p.basePrice,
+    rate_per_kg: looseRateOf(p),
     costPrice: p.costPrice,
   };
 }
@@ -102,7 +107,7 @@ export default function ProductTable({ products, capabilities, offline, offlineR
               </TableCell>
               <TableCell className="whitespace-nowrap align-top py-3">
                 <div className="text-sm font-bold tabular-nums">
-                  {p.is_loose ? `${formatINR(p.basePrice ?? 0)}/kg` : formatINR(p.shopPrice ?? p.basePrice ?? 0)}
+                  {p.is_loose ? `${formatINR(looseRateOf(p) ?? 0)}/kg` : formatINR(p.shopPrice ?? p.basePrice ?? 0)}
                 </div>
                 {manage ? (
                   <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">

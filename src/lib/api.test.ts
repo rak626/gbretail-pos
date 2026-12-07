@@ -204,6 +204,28 @@ describe("shop-product API layer", () => {
     });
   });
 
+  it("forwards shopRatePerKg in POST and PATCH bodies for loose products", async () => {
+    const enableSpy = spyFetch({ shopProduct: makeShopProduct({ shopRatePerKg: 75 }) });
+
+    await api.enableShopProduct({ masterProductId: "mp1", shopRatePerKg: 75 });
+
+    expect(lastCall(enableSpy)).toEqual({
+      url: `${BASE}/api/shop-products`,
+      method: "POST",
+      body: { masterProductId: "mp1", shopRatePerKg: 75 },
+    });
+
+    const updateSpy = spyFetch({ shopProduct: makeShopProduct({ shopRatePerKg: null }) });
+
+    await api.updateShopProduct("sp1", { shopRatePerKg: null });
+
+    expect(lastCall(updateSpy)).toEqual({
+      url: `${BASE}/api/shop-products/sp1`,
+      method: "PATCH",
+      body: { shopRatePerKg: null },
+    });
+  });
+
   it("toBillingProduct maps every billing field from the shop product", async () => {
     const sp = makeShopProduct();
 

@@ -155,6 +155,10 @@ export type ShopProductView = {
   shopProductId: string | null;
   isEnabled: boolean;
   shopPrice: number | null;
+  /** Per-kg rate override for loose items; mirrors ShopProduct. */
+  shopRatePerKg?: number | null;
+  /** Master product behind this shop row (rate fallback for loose items). */
+  masterProduct: MasterProduct;
   costPrice: number;
   stockQuantity: number;
   lowStockThreshold: number;
