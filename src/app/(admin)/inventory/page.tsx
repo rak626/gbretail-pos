@@ -426,19 +426,23 @@ export default function InventoryPage() {
   const handleSaveProduct = async () => {
     if (!productTarget || !capabilities.manage || (await block())) return;
     const isLoose = productTarget.kind === "edit" ? productTarget.shopProduct.masterProduct.is_loose : productTarget.master.is_loose;
-    const price = Number(isLoose ? form.ratePerKg : form.shopPrice);
+    const priceInput = isLoose ? form.ratePerKg : form.shopPrice;
+    const price = Number(priceInput);
     // Loose items bill from shopRatePerKg (or the master rate when cleared), never shopPrice.
     const ratePerKg = form.ratePerKg.trim() === "" ? null : price;
     const pricePayload = isLoose ? { shopRatePerKg: ratePerKg } : { shopPrice: price };
     const cost = Number(form.costPrice);
     const threshold = Number(form.lowStockThreshold);
+    const onlinePriceInput = form.isOnline ? form.onlinePrice.trim() : "";
+    const onlinePrice = onlinePriceInput !== "" ? Number(onlinePriceInput) : null;
+    if (!isLoose && priceInput.trim() === "") return setFormError("Selling price must be 0 or more");
     if (!Number.isFinite(price) || price < 0) return setFormError("Selling price must be 0 or more");
     if (!Number.isFinite(cost) || cost < 0) return setFormError("Buy price must be 0 or more");
     if (!Number.isFinite(threshold) || threshold < 0) return setFormError("Low-stock threshold must be 0 or more");
+    if (onlinePrice != null && (!Number.isFinite(onlinePrice) || onlinePrice < 0)) return setFormError("Online price must be 0 or more");
     setFormError("");
     setSaving(true);
     try {
-      const onlinePrice = form.isOnline && form.onlinePrice.trim() !== "" ? Number(form.onlinePrice) : null;
       if (productTarget.kind === "enable") {
         await enableShopProduct({
           masterProductId: productTarget.master.id,

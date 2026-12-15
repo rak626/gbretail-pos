@@ -84,7 +84,7 @@ export function toBillingProduct(sp: ShopProduct): Product {
  * Master Catalog API — global product definitions shared across all shops.
  * ============================================================================ */
 
-/** Fetch master products (SUPER_ADMIN only). */
+/** Fetch master products visible to the caller's role. */
 export async function fetchMasterProducts(params?: {
   search?: string;
   category?: string;
@@ -170,17 +170,32 @@ export async function enableShopProduct(payload: {
   isOnline?: boolean;
   onlinePrice?: number;
 }, opts?: { signal?: AbortSignal }) {
-  return apiClient.post<{ shopProduct: ShopProduct }>("/api/shop-products", payload, opts);
+  const data = await apiClient.post<{ shopProduct: ShopProduct }>("/api/shop-products", payload, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Update a shop product (enable/disable, price, stock, etc.). */
 export async function updateShopProduct(id: string, payload: Record<string, unknown>, opts?: { signal?: AbortSignal }) {
-  return apiClient.patch<{ shopProduct: ShopProduct }>(`/api/shop-products/${id}`, payload, opts);
+  const data = await apiClient.patch<{ shopProduct: ShopProduct }>(`/api/shop-products/${id}`, payload, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Soft delete / disable a shop product. */
 export async function deleteShopProduct(id: string, opts?: { signal?: AbortSignal }) {
-  return apiClient.delete<{ success: boolean }>(`/api/shop-products/${id}`, opts);
+  const data = await apiClient.delete<{ success: boolean }>(`/api/shop-products/${id}`, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Receive stock into a new ShopProductBatch. Increments shopProduct stockQuantity. */

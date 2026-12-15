@@ -133,6 +133,48 @@ describe("shop-product API layer", () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
+  it("invalidates the catalog after enabling, updating and deleting shop products", async () => {
+    const shopProduct = makeShopProduct();
+
+    const enableSpy = spyFetch({ shopProduct });
+    await expect(api.enableShopProduct({ masterProductId: "mp1" })).resolves.toEqual({ shopProduct });
+    expect(lastCall(enableSpy)).toEqual({
+      url: `${BASE}/api/shop-products`,
+      method: "POST",
+      body: { masterProductId: "mp1" },
+    });
+    expect(invalidate).toHaveBeenCalledTimes(1);
+
+    const updateSpy = spyFetch({ shopProduct });
+    await expect(api.updateShopProduct("sp1", { isEnabled: false })).resolves.toEqual({ shopProduct });
+    expect(lastCall(updateSpy)).toEqual({
+      url: `${BASE}/api/shop-products/sp1`,
+      method: "PATCH",
+      body: { isEnabled: false },
+    });
+    expect(invalidate).toHaveBeenCalledTimes(2);
+
+    const deleteSpy = spyFetch({ success: true });
+    await expect(api.deleteShopProduct("sp1")).resolves.toEqual({ success: true });
+    expect(lastCall(deleteSpy)).toEqual({
+      url: `${BASE}/api/shop-products/sp1`,
+      method: "DELETE",
+      body: undefined,
+    });
+    expect(invalidate).toHaveBeenCalledTimes(3);
+  });
+
+  it("propagates shop-product mutation errors without invalidating the catalog", async () => {
+    const spy = vi.fn(async () => new Response(JSON.stringify({ error: "Forbidden", code: "FORBIDDEN" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json" },
+    }));
+    vi.stubGlobal("fetch", spy);
+
+    await expect(api.deleteShopProduct("sp1")).rejects.toMatchObject({ status: 403, code: "FORBIDDEN" });
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
   it("omits the stock filter when it is 'all'", async () => {
     const spy = spyFetch({ shopProducts: [], total: 0, page: 1, limit: 10 });
 

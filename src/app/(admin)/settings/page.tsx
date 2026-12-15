@@ -21,7 +21,7 @@ import { Settings, Monitor, Plus, Trash2, Store, Users, ChevronRight, Receipt, P
 type ShopUser = { id: string; name: string; email: string; role: string; isActive: boolean; counterId?: string | null };
 
 /** First missing generic number: {Counter 1, Counter 3} → "Counter 2". */
-export function nextCounterName(existing: { name: string }[]): string {
+function nextCounterName(existing: { name: string }[]): string {
   const taken = new Set<number>();
   for (const c of existing) {
     const m = /^\s*counter\s+(\d+)\s*$/i.exec(c.name ?? "");

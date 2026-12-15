@@ -287,7 +287,7 @@ export const useCartStore = create<CartState>()(
         const state = get();
         if (state.items.length > 0) return false;
         const items: CartItem[] = (order.items ?? []).map((it) => ({
-          productId: it.productId ?? undefined,
+          productId: it.shopProductId ?? undefined,
           name: it.name,
           price: it.price,
           unit: it.unit || "pcs",
