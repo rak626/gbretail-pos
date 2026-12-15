@@ -1,56 +1,45 @@
 import { apiClient } from "@/lib/apiClient";
 export { ApiError, API_BASE } from "@/lib/apiClient";
-import type { Product, Customer, Order, LowStockWarning, ProductBatch, MasterProduct, ShopProduct, ShopProductBatch } from "@/types";
+import type { Product, Customer, Order, LowStockWarning, MasterProduct, ShopProduct, ShopProductBatch, StockAlert } from "@/types";
+export type { StockAlert } from "@/types";
 import { generateId } from "@/lib/utils";
 import { isReplayableError, markQueuedSynced, queueOrder } from "@/lib/offlineQueue";
 export { getQueuedOrdersCount, syncQueuedOrders } from "@/lib/offlineQueue";
 export { fetchShops, fetchShop, fetchCounters, fetchUsers, createShop, updateShop, deleteShop, createCounter, deleteCounter, createUser, updateUser, deleteUser } from "@/lib/adminApi";
 
-// Products
-export async function fetchProducts(
-  params?: { search?: string; category?: string; limit?: number; page?: number },
-  opts?: { signal?: AbortSignal }
-) {
-  const data = await apiClient.get<{ products: Product[]; total?: number; page?: number; limit?: number; source?: string }>(
-    "/api/products",
-    { search: params?.search, category: params?.category, limit: params?.limit, page: params?.page },
-    opts
-  );
-  return data.products;
-}
+// ============================================================================
+// Shop products — the single inventory path.
+// ============================================================================
 
 export type ProductStockFilter = "all" | "in" | "low" | "out";
 export type ProductSortBy = "name" | "price" | "stock" | "category" | "recent";
 
-/** Paged fetch (for inventory pagination + full catalog sync). */
-export async function fetchProductsPaged(
-  params?: { search?: string; category?: string; limit?: number; page?: number; stock?: ProductStockFilter; sortBy?: ProductSortBy; sortOrder?: "asc" | "desc" },
+/** Paged shop-product listing with backend-driven search/category/stock filters. */
+export async function fetchShopProductsPaged(
+  params?: { search?: string; category?: string; limit?: number; page?: number; stock?: ProductStockFilter },
   opts?: { signal?: AbortSignal }
 ) {
-  return apiClient.get<{ products: Product[]; total: number; page: number; limit: number; source?: string }>(
-    "/api/products",
-    { search: params?.search, category: params?.category, limit: params?.limit, page: params?.page, stock: params?.stock && params.stock !== "all" ? params.stock : undefined, sortBy: params?.sortBy, sortOrder: params?.sortOrder },
+  return apiClient.get<{ shopProducts: ShopProduct[]; total: number; page: number; limit: number }>(
+    "/api/shop-products",
+    {
+      search: params?.search,
+      category: params?.category,
+      limit: params?.limit,
+      page: params?.page,
+      stock: params?.stock && params.stock !== "all" ? params.stock : undefined,
+    },
     opts
   );
 }
 
 /** Shop-wide product KPIs + distinct categories (never paginated). */
-export async function fetchProductsMeta(opts?: { signal?: AbortSignal }) {
-  return apiClient.get<{ total: number; low: number; out: number; categories: string[]; stockValueCost?: number; stockValueSell?: number; expiringSoon?: number; expired?: number }>("/api/products/meta", undefined, opts);
+export async function fetchShopProductsMeta(opts?: { signal?: AbortSignal }) {
+  return apiClient.get<{ total: number; low: number; out: number; categories: string[] }>("/api/shop-products/meta", undefined, opts);
 }
 
-export async function createProduct(payload: Record<string, unknown>) {
-  const data = await apiClient.post<{ product: unknown }>("/api/products", payload);
-  try {
-    const { useCatalogStore } = await import("@/store/catalogStore");
-    useCatalogStore.getState().invalidate();
-  } catch { /* catalog cache best-effort */ }
-  return data.product;
-}
-
-/** Fast CSV import path — single request for ≤500 rows (replaces sequential POSTs). */
-export async function createProductsBatch(items: Record<string, unknown>[], shopId?: string) {
-  const data = await apiClient.post<{ products: unknown[]; count: number }>("/api/products/batch", { items, ...(shopId ? { shopId } : {}) });
+/** Apply a signed stock delta; the server enforces non-negativity and alerts. */
+export async function adjustStock(shopProductId: string, delta: number, opts?: { signal?: AbortSignal }) {
+  const data = await apiClient.post<{ shopProduct: ShopProduct }>(`/api/shop-products/${shopProductId}/stock`, { delta }, opts);
   try {
     const { useCatalogStore } = await import("@/store/catalogStore");
     useCatalogStore.getState().invalidate();
@@ -58,51 +47,44 @@ export async function createProductsBatch(items: Record<string, unknown>[], shop
   return data;
 }
 
-export async function updateProduct(id: string, payload: Record<string, unknown>) {
-  const data = await apiClient.patch<{ product: unknown }>(`/api/products/${id}`, payload);
-  try {
-    const { useCatalogStore } = await import("@/store/catalogStore");
-    useCatalogStore.getState().invalidate();
-  } catch { /* best-effort */ }
-  return data.product;
+/** Low-stock alerts for the caller's shop, newest first, with per-user unread count. */
+export async function fetchStockAlerts(opts?: { signal?: AbortSignal }) {
+  return apiClient.get<{ alerts: StockAlert[]; unread: number }>("/api/stock-alerts", undefined, opts);
 }
 
-export async function deleteProduct(id: string) {
-  const res = await apiClient.delete<{ success: boolean }>(`/api/products/${id}`);
-  try {
-    const { useCatalogStore } = await import("@/store/catalogStore");
-    useCatalogStore.getState().invalidate();
-  } catch { /* best-effort */ }
-  return res;
+/** Acknowledge one alert for the current user (idempotent). */
+export async function markStockAlertRead(alertId: string, opts?: { signal?: AbortSignal }) {
+  return apiClient.post<{ success: boolean }>(`/api/stock-alerts/${alertId}/read`, undefined, opts);
 }
 
-/** Product batches — expiry/MRP/cost tracking per received lot. */
-export async function fetchProductBatches(params?: { productId?: string; shopId?: string; activeOnly?: boolean }, opts?: { signal?: AbortSignal }) {
-  return apiClient.get<{ batches: ProductBatch[] }>("/api/products/batches", { productId: params?.productId, shopId: params?.shopId, activeOnly: params?.activeOnly !== false ? "1" : undefined }, opts);
-}
-
-/** Receive stock into a new batch. Increments product stockQuantity on the server. */
-export async function createProductBatch(payload: {
-  productId: string;
-  batchNo: string;
-  expiryDate: string | null;
-  mrp: number | null;
-  costPrice: number;
-  quantity: number;
-}, opts?: { signal?: AbortSignal }) {
-  const data = await apiClient.post<{ batch: ProductBatch }>("/api/products/batches", payload, opts);
-  try {
-    const { useCatalogStore } = await import("@/store/catalogStore");
-    useCatalogStore.getState().invalidate();
-  } catch { /* best-effort */ }
-  return data.batch;
+/** Map a shop product into a billing catalog row; its id is the shop-product id. */
+export function toBillingProduct(sp: ShopProduct): Product {
+  const mp = sp.masterProduct;
+  return {
+    id: sp.id,
+    name: mp.name,
+    is_loose: mp.is_loose,
+    rate_per_kg: sp.shopRatePerKg ?? mp.ratePerKg,
+    price: sp.shopPrice ?? mp.basePrice,
+    costPrice: sp.costPrice ?? 0,
+    barcode: sp.shopBarcode ?? mp.barcode,
+    unit: mp.unit,
+    category: mp.category,
+    preset_weights: mp.preset_weights,
+    preset_prices: mp.preset_prices,
+    imageUrl: mp.imageUrl,
+    stockQuantity: sp.stockQuantity,
+    lowStockThreshold: sp.lowStockThreshold,
+    shopId: sp.shopId,
+    cachedAt: Date.now(),
+  };
 }
 
 /** ============================================================================
  * Master Catalog API — global product definitions shared across all shops.
  * ============================================================================ */
 
-/** Fetch master products (SUPER_ADMIN only). */
+/** Fetch master products visible to the caller's role. */
 export async function fetchMasterProducts(params?: {
   search?: string;
   category?: string;
@@ -179,6 +161,8 @@ export async function fetchShopProducts(params?: {
 export async function enableShopProduct(payload: {
   masterProductId: string;
   shopPrice?: number;
+  /** Per-kg rate for loose items; overrides MasterProduct.ratePerKg at this shop. */
+  shopRatePerKg?: number | null;
   costPrice?: number;
   stockQuantity?: number;
   lowStockThreshold?: number;
@@ -186,17 +170,32 @@ export async function enableShopProduct(payload: {
   isOnline?: boolean;
   onlinePrice?: number;
 }, opts?: { signal?: AbortSignal }) {
-  return apiClient.post<{ shopProduct: ShopProduct }>("/api/shop-products", payload, opts);
+  const data = await apiClient.post<{ shopProduct: ShopProduct }>("/api/shop-products", payload, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Update a shop product (enable/disable, price, stock, etc.). */
 export async function updateShopProduct(id: string, payload: Record<string, unknown>, opts?: { signal?: AbortSignal }) {
-  return apiClient.patch<{ shopProduct: ShopProduct }>(`/api/shop-products/${id}`, payload, opts);
+  const data = await apiClient.patch<{ shopProduct: ShopProduct }>(`/api/shop-products/${id}`, payload, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Soft delete / disable a shop product. */
 export async function deleteShopProduct(id: string, opts?: { signal?: AbortSignal }) {
-  return apiClient.delete<{ success: boolean }>(`/api/shop-products/${id}`, opts);
+  const data = await apiClient.delete<{ success: boolean }>(`/api/shop-products/${id}`, opts);
+  try {
+    const { useCatalogStore } = await import("@/store/catalogStore");
+    useCatalogStore.getState().invalidate();
+  } catch { /* best-effort */ }
+  return data;
 }
 
 /** Receive stock into a new ShopProductBatch. Increments shopProduct stockQuantity. */
@@ -208,7 +207,7 @@ export async function createShopProductBatch(payload: {
   costPrice: number;
   quantity: number;
 }, opts?: { signal?: AbortSignal }) {
-  const data = await apiClient.post<{ batch: ShopProductBatch }>("/api/products/batches", payload, opts);
+  const data = await apiClient.post<{ batch: ShopProductBatch }>("/api/shop-products/batches", payload, opts);
   try {
     const { useCatalogStore } = await import("@/store/catalogStore");
     useCatalogStore.getState().invalidate();
@@ -218,7 +217,7 @@ export async function createShopProductBatch(payload: {
 
 /** Fetch batches for a shop product. */
 export async function fetchShopProductBatches(params?: { shopProductId?: string; activeOnly?: boolean }, opts?: { signal?: AbortSignal }) {
-  return apiClient.get<{ batches: ShopProductBatch[] }>("/api/products/batches", { productId: params?.shopProductId, activeOnly: params?.activeOnly !== false ? "1" : undefined }, opts);
+  return apiClient.get<{ batches: ShopProductBatch[] }>("/api/shop-products/batches", { shopProductId: params?.shopProductId, activeOnly: params?.activeOnly !== false ? "1" : undefined }, opts);
 }
 
 // Customers

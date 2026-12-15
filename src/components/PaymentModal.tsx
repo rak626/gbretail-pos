@@ -13,6 +13,7 @@ import { useOnlineStore } from "@/store/onlineStore";
 import { useReceiptShop } from "@/hooks/useReceiptShop";
 import { useReceiptMeta } from "@/hooks/useReceiptMeta";
 import { OFFLINE_REASON } from "@/hooks/useOfflineBlock";
+import type { CheckoutOrderItem } from "@/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,9 +74,11 @@ export default function PaymentModal() {
     }
   }, [paymentModalOpen, checkNow]);
 
-  const buildOrderItems = () =>
+  // Cart item ids are shop-product ids (Task 12). Send them as shopProductId;
+  // FEFO batch selection stays server-side so the client never guesses a batch.
+  const buildOrderItems = (): CheckoutOrderItem[] =>
     items.map((item) => ({
-      productId: item.productId || null,
+      shopProductId: item.isCustom ? null : (item.productId ?? null),
       name: item.name,
       price: item.price,
       unit: item.unit || "pcs",
@@ -143,7 +146,7 @@ export default function PaymentModal() {
         customerPhone: extra?.customerPhone ?? currentCustomer?.phone,
         creditDays: extra?.creditDays,
         counterId: selectedCounterId ?? undefined,
-      } as any, { idempotencyKey: billKeyRef.current })) as unknown as { orderNumber: string; customer?: { id: string; name: string; phone: string | null; balance: number; createdAt: string; updatedAt: string } };
+      }, { idempotencyKey: billKeyRef.current })) as unknown as { orderNumber: string; customer?: { id: string; name: string; phone: string | null; balance: number; createdAt: string; updatedAt: string } };
       setSaveError(null);
       return order as unknown as { orderNumber: string; customer?: unknown };
     } catch (e) {

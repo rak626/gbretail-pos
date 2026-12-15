@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { useCatalogStore } from "@/store/catalogStore";
 import type { Product } from "@/db/database";
-import { fetchProducts } from "@/lib/api";
+import { fetchShopProductsPaged, toBillingProduct } from "@/lib/api";
 import { isOutOfStock } from "@/lib/stock";
 import { SEARCH_MIN_CHARS } from "@/components/SearchBox";
 
@@ -36,10 +36,11 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
     abortRef.current = controller;
     setSearching(true);
     try {
-      const api = await fetchProducts({ search: trimmed, limit: 10 }, { signal: controller.signal });
+      const data = await fetchShopProductsPaged({ search: trimmed, limit: 10 }, { signal: controller.signal });
       if (controller.signal.aborted) return;
-      if (api.length > 0) {
-        setResults(api as unknown as Product[]);
+      const found = data.shopProducts.map(toBillingProduct);
+      if (found.length > 0) {
+        setResults(found);
       } else if (local.length === 0) {
         setResults([]);
       }

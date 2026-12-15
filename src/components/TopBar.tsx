@@ -13,6 +13,7 @@ import { useOnlineStore, OnlineDot } from "@/store/onlineStore";
 import UserMenu from "@/components/UserMenu";
 import CounterPicker from "@/components/CounterPicker";
 import ShopBadge from "@/components/ShopBadge";
+import StockAlertBell from "@/components/StockAlertBell";
 
 export default function TopBar() {
   const [time, setTime] = useState("");
@@ -97,6 +98,7 @@ export default function TopBar() {
           <span className="text-xs font-medium tabular-nums opacity-95">{time || "—"}</span>
         </Badge>
         <OnlineDot />
+        <StockAlertBell />
         <ModeToggle className="text-muted-foreground hover:text-foreground hover:bg-muted" />
         <UserMenu />
       </div>

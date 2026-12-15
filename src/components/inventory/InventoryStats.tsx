@@ -2,28 +2,25 @@
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatINR } from "@/lib/utils";
-import { cn } from "@/lib/utils";
-import { Package, AlertTriangle, Boxes, Wallet, Clock } from "lucide-react";
-import type { ProductStockFilter } from "./types";
+import { cn, formatINR } from "@/lib/utils";
+import { Package, AlertTriangle, Boxes, Wallet } from "lucide-react";
+import type { InventoryTab } from "./types";
 
 type Props = {
   total: number;
   low: number;
   out: number;
-  expiringSoon?: number;
-  expired?: number;
   categories: number;
   stockValueSell?: number;
   stockValueCost?: number;
   showCost: boolean;
-  activeFilter: ProductStockFilter;
-  onSelectFilter: (f: ProductStockFilter) => void;
+  activeTab: InventoryTab;
+  onTab: (tab: "catalog" | "low") => void;
 };
 
-export default function InventoryStats({ total, low, out, expiringSoon, expired, categories, stockValueSell, stockValueCost, showCost, activeFilter, onSelectFilter }: Props) {
+export default function InventoryStats({ total, low, out, categories, stockValueSell, stockValueCost, showCost, activeTab, onTab }: Props) {
   const cards: Array<{
-    key: ProductStockFilter | "total" | "value" | "expiring" | "expired";
+    key: string;
     label: string;
     value: string;
     sub?: string;
@@ -39,8 +36,8 @@ export default function InventoryStats({ total, low, out, expiringSoon, expired,
       sub: `${categories} categories`,
       icon: <Package className="w-5 h-5" />,
       iconClass: "bg-primary/10 border text-primary",
-      active: activeFilter === "all",
-      onClick: () => onSelectFilter("all"),
+      active: activeTab === "catalog",
+      onClick: () => onTab("catalog"),
     },
     {
       key: "low",
@@ -49,8 +46,8 @@ export default function InventoryStats({ total, low, out, expiringSoon, expired,
       sub: low > 0 ? "needs order" : "all healthy",
       icon: <AlertTriangle className="w-5 h-5" />,
       iconClass: "bg-amber-100 border border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300",
-      active: activeFilter === "low",
-      onClick: () => onSelectFilter(activeFilter === "low" ? "all" : "low"),
+      active: activeTab === "low",
+      onClick: () => onTab("low"),
     },
     {
       key: "out",
@@ -59,26 +56,6 @@ export default function InventoryStats({ total, low, out, expiringSoon, expired,
       sub: out > 0 ? "restock now" : "nothing empty",
       icon: <Boxes className="w-5 h-5" />,
       iconClass: "bg-destructive/10 border border-destructive/20 text-destructive",
-      active: activeFilter === "out",
-      onClick: () => onSelectFilter(activeFilter === "out" ? "all" : "out"),
-    },
-    {
-      key: "expiring",
-      label: "Expiring ≤ 7d",
-      value: String(expiringSoon ?? 0),
-      sub: (expiringSoon ?? 0) > 0 ? "sell first" : "none soon",
-      icon: <Clock className="w-5 h-5" />,
-      iconClass: "bg-amber-100 border border-amber-200 text-amber-700 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300",
-      active: false,
-    },
-    {
-      key: "expired",
-      label: "Expired",
-      value: String(expired ?? 0),
-      sub: (expired ?? 0) > 0 ? "remove now" : "none",
-      icon: <Clock className="w-5 h-5" />,
-      iconClass: "bg-destructive/10 border border-destructive/20 text-destructive",
-      active: false,
     },
     {
       key: "value",
@@ -101,7 +78,7 @@ export default function InventoryStats({ total, low, out, expiringSoon, expired,
             c.active && "ring-1 ring-primary/50 border-primary/40"
           )}
           onClick={c.onClick}
-          title={c.onClick ? "Click to filter the table" : undefined}
+          title={c.onClick ? "Show this view" : undefined}
           role={c.onClick ? "button" : undefined}
           tabIndex={c.onClick ? 0 : undefined}
           onKeyDown={c.onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onClick?.(); } } : undefined}
@@ -113,12 +90,8 @@ export default function InventoryStats({ total, low, out, expiringSoon, expired,
               <div className="text-xl font-black leading-none tabular-nums">{c.value}</div>
               {c.sub && <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{c.sub}</div>}
             </div>
-            {c.key === "total" && (
-              <Badge variant="secondary" className="ml-auto hidden sm:flex shrink-0">{categories} cats</Badge>
-            )}
-            {(c.key === "low" || c.key === "out") && c.active && (
-              <Badge className="ml-auto hidden sm:flex shrink-0">filtered</Badge>
-            )}
+            {c.key === "total" && <Badge variant="secondary" className="ml-auto hidden sm:flex shrink-0">{categories} cats</Badge>}
+            {c.key === "low" && c.active && <Badge className="ml-auto hidden sm:flex shrink-0">filtered</Badge>}
           </CardContent>
         </Card>
       ))}

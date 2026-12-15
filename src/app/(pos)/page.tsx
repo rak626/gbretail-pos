@@ -20,7 +20,26 @@ import PaymentModal from "@/components/PaymentModal";
 import AddCustomerDialog from "@/components/AddCustomerDialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import type { Product } from "@/types";
+import type { CartItem, Product } from "@/types";
+
+/**
+ * `Product.id` comes from `toBillingProduct` and is a shop-product id. The cart
+ * keeps it in `productId`; checkout maps it to the backend's `shopProductId`.
+ */
+function cartItemFromProduct(p: Product): CartItem {
+  return {
+    productId: p.id,
+    name: p.name,
+    price: p.price || p.rate_per_kg || 0,
+    unit: "pcs",
+    quantity: 1,
+    lineTotal: p.price || p.rate_per_kg || 0,
+    isCustom: false,
+    is_loose: false,
+    category: p.category,
+    costPrice: p.costPrice ?? 0,
+  };
+}
 
 export default function Home() {
   const looseItemModalOpen = useCartStore((s) => s.looseItemModalOpen);
@@ -66,18 +85,7 @@ export default function Home() {
       if (p.is_loose) {
         openLooseModal(p);
       } else {
-        addItem({
-          productId: p.id,
-          name: p.name,
-          price: p.price || p.rate_per_kg || 0,
-          unit: "pcs",
-          quantity: 1,
-          lineTotal: p.price || p.rate_per_kg || 0,
-          isCustom: false,
-          is_loose: false,
-          category: p.category,
-          costPrice: p.costPrice ?? 0,
-        });
+        addItem(cartItemFromProduct(p));
       }
     },
     [addItem, openLooseModal]

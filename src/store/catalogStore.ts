@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { fetchProductsPaged } from "@/lib/api";
+import { fetchShopProductsPaged, toBillingProduct } from "@/lib/api";
 import { errorMessage } from "@/lib/userFacingError";
 import { db } from "@/db/database";
 import type { Product } from "@/types";
@@ -46,13 +46,14 @@ export const useCatalogStore = create<CatalogState>()((set, get) => ({
       const all: Product[] = [];
       let page = 1;
       for (;;) {
-        const res = await fetchProductsPaged({ limit: PAGE_SIZE, page });
-        all.push(...res.products);
-        if (res.products.length < PAGE_SIZE || all.length >= (res.total ?? 0)) break;
+        const res = await fetchShopProductsPaged({ limit: PAGE_SIZE, page });
+        all.push(...res.shopProducts.map(toBillingProduct));
+        if (res.shopProducts.length < PAGE_SIZE || all.length >= res.total) break;
         page += 1;
         if (page > 50) break; // 10k SKU sanity cap
       }
-      const items = all.map((p) => ({ ...p, shopId: effectiveShopId, cachedAt: Date.now() }));
+      // toBillingProduct keys each row by its shop-product id and stamps shopId/cachedAt.
+      const items = all;
       try {
         await db.products.clear();
         if (items.length) await db.products.bulkAdd(items);
