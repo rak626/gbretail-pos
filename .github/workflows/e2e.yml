@@ -33,9 +33,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: rak626/gbretail-backend
-          # Paired backend PR branch: main still has the legacy seed. Switch
-          # this back to main after backend PR #3 is merged.
-          ref: inventory-single-path-backend
           path: backend
       - uses: actions/setup-node@v7
         with:
