@@ -4,7 +4,7 @@
 
 // API base resolution:
 //   - set   -> absolute origin (local dev: http://localhost:4000)
-//   - unset -> SAME ORIGIN (production: the API is mounted in this app at /api/*)
+//   - unset -> SAME ORIGIN (production: Next proxies /api/* to the backend container)
 // The base is read per call so tests can stub the environment; Next inlines
 // process.env.NEXT_PUBLIC_API_URL at build time, so this stays a literal in
 // the browser bundle.
@@ -18,7 +18,7 @@ export function requireApiBase(): string {
   const base = currentApiBase();
   if (!base && process.env.NODE_ENV === "development") {
     throw new Error(
-      "NEXT_PUBLIC_API_URL is not set — point it at the backend in development (e.g. http://localhost:4000). In production the API is mounted in this app, so an unset value means same origin."
+      "NEXT_PUBLIC_API_URL is not set — point it at the backend in development (e.g. http://localhost:4000). In production Next proxies same-origin /api/* to the backend container, so an unset value means same origin."
     );
   }
   return base;

@@ -4,8 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "postinstall": "prisma generate",
-    "build": "prisma generate && next build && node scripts/check-client-bundle.mjs",
+    "build": "next build && node scripts/check-client-bundle.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -15,7 +14,6 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
-    "@gbretail/backend": "https://github.com/rak626/gbretail-backend/releases/download/v1.1.0/gbretail-backend-1.1.0.tgz",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -33,7 +31,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0",
-    "@prisma/client": "^7.10.0",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
@@ -44,7 +41,6 @@
     "eslint-config-next": "^16.4.6",
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^26.1.0",
-    "prisma": "^7.10.0",
     "shadcn": "^4.21.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",

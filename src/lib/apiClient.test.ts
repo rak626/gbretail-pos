@@ -27,7 +27,7 @@ describe("apiClient", () => {
   });
 
   it("uses a relative same-origin URL when NEXT_PUBLIC_API_URL is unset", async () => {
-    // Production: the API is mounted in this app, so an unset base means same origin.
+    // Production: Next proxies /api/* to the backend container, so an unset base means same origin.
     vi.stubEnv("NEXT_PUBLIC_API_URL", "");
     vi.stubEnv("NODE_ENV", "production");
     vi.stubGlobal("window", {}); // the guard applies in the browser only
