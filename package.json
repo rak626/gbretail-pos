@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "smoke:proxy": "node scripts/smoke-proxy.mjs",
     "lint": "eslint . --max-warnings 0"
   },
   "dependencies": {
