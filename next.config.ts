@@ -7,13 +7,12 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react", "recharts"],
   },
-  // Same-origin API proxy (deploy plan B): in production NEXT_PUBLIC_API_URL
-  // points at THIS origin, and these rewrites forward /api/* to the Cloudflare
-  // worker. The browser therefore never crosses sites, so the backend's
-  // SameSite=Lax auth cookies stay first-party and refresh sessions survive.
+  // Server-side proxy to the standalone backend container: in production
+  // NEXT_PUBLIC_API_URL is unset, so the browser calls /api/* on THIS origin and
+  // Next rewrites those requests to the backend. Auth cookies stay first-party.
   // Local dev leaves API_PROXY_TARGET unset and talks to the backend directly.
   async rewrites() {
-    const target = process.env.API_PROXY_TARGET; // e.g. https://gbretail-backend.<sub>.workers.dev
+    const target = process.env.API_PROXY_TARGET; // e.g. https://gbretail-backend.vercel.app
     return target ? [{ source: "/api/:path*", destination: `${target}/api/:path*` }] : [];
   },
   async headers() {
@@ -34,7 +33,7 @@ const nextConfig: NextConfig = {
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob:",
               "font-src 'self' data:",
-              // Production is same-origin (/api/* mount) — never widen it to a
+              // Production is same-origin (/api/* proxy) — never widen it to a
               // developer's localhost origin when NEXT_PUBLIC_API_URL is unset.
               "connect-src 'self'" + (process.env.NEXT_PUBLIC_API_URL ? ` ${process.env.NEXT_PUBLIC_API_URL}` : ""),
               "frame-ancestors 'none'",
