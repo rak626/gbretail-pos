@@ -1,5 +1,7 @@
 # Design: single-project deployment of POS + API on Vercel
 
+> **SUPERSEDED (2026-12-16):** This design was replaced by the split-backend architecture: the Hono API runs as a standalone Vercel Container project (`gbretail-backend-api`) and the POS rewrites `/api/*` to it server-side. Historical context only — do not implement this design.
+
 Date: 2026-11-14
 Status: proposed (awaiting approval)
 
