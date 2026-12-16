@@ -1,5 +1,6 @@
 // Build guard: a NEXT_PUBLIC_API_URL left in a local .env must never be baked
-// into the browser bundle. Production calls the same-origin /api/* mount.
+// into the browser bundle. Production proxies same-origin /api/* to the
+// standalone backend container.
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 

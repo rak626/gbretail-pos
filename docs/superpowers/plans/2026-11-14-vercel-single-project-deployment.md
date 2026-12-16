@@ -1,5 +1,7 @@
 # Single-Project Vercel Deployment (POS + API) — Implementation Plan
 
+> **SUPERSEDED (2026-12-16):** This plan describes the old in-project `@gbretail/backend/app` mount. Production now runs the Hono API in its own Vercel Container project (`gbretail-backend-api`) and the POS proxies `/api/*` to it server-side via `API_PROXY_TARGET`. Read this document only as historical context; do not follow its deployment steps.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Serve the POS UI and the Hono API from one Vercel project (one origin, one URL), with no paid services and a measured cold start under 5 seconds.
