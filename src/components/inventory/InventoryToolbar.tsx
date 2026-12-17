@@ -91,7 +91,7 @@ export default function InventoryToolbar(p: Props) {
                 p.onSort(by, order);
               }}
             >
-              <SelectTrigger className="h-10 min-w-[170px] text-sm" aria-label="Sort products">
+              <SelectTrigger className="h-10 min-w-42.5 text-sm" aria-label="Sort products">
                 <ArrowDownWideNarrow className="w-4 h-4 text-muted-foreground" />
                 <SelectValue>{sortLabel}</SelectValue>
               </SelectTrigger>
