@@ -19,9 +19,9 @@ npm run dev
 
 Production is one origin: `https://gbretail-pos-web.vercel.app`. The browser calls `/api/*` on that origin and `next.config.ts` rewrites those requests server-side to the standalone Hono container at `https://gbretail-backend-api.vercel.app` (`API_PROXY_TARGET`). The backend's httpOnly cookies are host-only for the POS origin, so they stay first-party.
 
-- `NEXT_PUBLIC_API_URL` is unset in production. Set `API_PROXY_TARGET` for **Production and Preview** before deploying a build that uses the rewrite.
+- `NEXT_PUBLIC_API_URL` is unset in production. Set `API_PROXY_TARGET` for **Production only**; leave it unset in Preview so preview builds fail closed instead of reaching production.
 - The rewrite is resolved at **build time**. `next.config.ts` fails the build in production when neither `API_PROXY_TARGET` nor `NEXT_PUBLIC_API_URL` is set — a missing value must not silently turn every `/api/*` call into a 404.
-- **POS preview deployments proxy to the production backend.** A preview therefore has write access to production data. Do not use previews for experiments that mutate orders, stock or ledgers unless a separate backend and test database have been wired up.
+- **Never point a Preview at the production backend.** A Preview with the production URL has write access to production data (orders, stock, ledgers). If you need working previews, wire a staging backend and database first, then set `API_PROXY_TARGET` for Preview to that staging origin.
 - The backend Vercel project has runtime secrets on **Production only**; a backend preview needs its own `DATABASE_URL`, JWT secrets, `USE_NEON`, `NODE_ENV` and `CORS_ORIGIN`.
 
 ### Verify the proxy
