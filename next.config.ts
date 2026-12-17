@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   // Local dev leaves API_PROXY_TARGET unset and talks to the backend directly.
   async rewrites() {
     const target = process.env.API_PROXY_TARGET; // e.g. https://gbretail-backend.vercel.app
+    const directBase = process.env.NEXT_PUBLIC_API_URL;
+    // Fail closed: with neither value set, /api/* has no destination and every
+    // data call would silently 404 in production instead of failing the build.
+    if (process.env.NODE_ENV === "production" && !target && !directBase) {
+      throw new Error(
+        "API_PROXY_TARGET is required for production builds (or NEXT_PUBLIC_API_URL for a direct backend)."
+      );
+    }
     return target ? [{ source: "/api/:path*", destination: `${target}/api/:path*` }] : [];
   },
   async headers() {

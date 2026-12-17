@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GB Retail POS
 
-## Getting Started
+Shop-floor billing, inventory, orders, khata and admin for GB Retail.
 
-First, run the development server:
+## Local development
+
+Two processes: Next on `:3000`, backend on `:4000`.
 
 ```bash
+# in gbretail-backend
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# in gbretail-pos
+npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.development` sets `NEXT_PUBLIC_API_URL=http://localhost:4000`. Never set that value on Vercel.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Production API proxy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Production is one origin: `https://gbretail-pos-web.vercel.app`. The browser calls `/api/*` on that origin and `next.config.ts` rewrites those requests server-side to the standalone Hono container at `https://gbretail-backend-api.vercel.app` (`API_PROXY_TARGET`). The backend's httpOnly cookies are host-only for the POS origin, so they stay first-party.
 
-## Learn More
+- `NEXT_PUBLIC_API_URL` is unset in production. Set `API_PROXY_TARGET` for **Production and Preview** before deploying a build that uses the rewrite.
+- The rewrite is resolved at **build time**. `next.config.ts` fails the build in production when neither `API_PROXY_TARGET` nor `NEXT_PUBLIC_API_URL` is set — a missing value must not silently turn every `/api/*` call into a 404.
+- **POS preview deployments proxy to the production backend.** A preview therefore has write access to production data. Do not use previews for experiments that mutate orders, stock or ledgers unless a separate backend and test database have been wired up.
+- The backend Vercel project has runtime secrets on **Production only**; a backend preview needs its own `DATABASE_URL`, JWT secrets, `USE_NEON`, `NODE_ENV` and `CORS_ORIGIN`.
 
-To learn more about Next.js, take a look at the following resources:
+### Verify the proxy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+# local production build, backend running on :4000
+API_PROXY_TARGET=http://localhost:4000 npm run build
+API_PROXY_TARGET=http://localhost:4000 npm run start -- --port 3001
+npm run smoke:proxy          # login -> me -> refresh -> me; checks host-only cookies
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+# deployed POS — use a real account, not the seeded demo credentials
+SMOKE_BASE_URL=https://gbretail-pos-web.vercel.app \
+SMOKE_EMAIL=... SMOKE_PASSWORD=... npm run smoke:proxy
+```
 
-## Deploy on Vercel
+`GET /api/health` through the POS origin should return `{"status":"ok","db":"connected"}`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Monitoring and rollback
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Uptime check: `GET https://gbretail-pos-web.vercel.app/api/health` — exercises the rewrite and the database.
+- If the proxy breaks, roll back the POS deployment on Vercel or set `API_PROXY_TARGET` back to the known-good backend URL and redeploy. Never set `NEXT_PUBLIC_API_URL` to a localhost value on Vercel.
+- Working implementations live on `split-backend-proxy` and `cleanup-split-backend` (POS), `split-backend-container` and `cleanup-split-backend` (backend).
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e   # needs a seeded backend on :4000
+```
