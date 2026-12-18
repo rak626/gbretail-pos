@@ -18,8 +18,10 @@ import {
   Users,
   Settings,
   Shield,
+  Globe,
 } from "lucide-react";
 import { useAuthStore } from "@/store/authStore";
+import { isOnlineOwner, isOnlineRole } from "@/lib/roles";
 
 type NavItem = {
   href: string;
@@ -42,6 +44,20 @@ export default function Sidebar() {
   const user = useAuthStore((s) => s.user);
 
   const navItems = (() => {
+    // The online team is a separate, brand-level business: no billing, shop
+    // inventory, khata or shop users. Owners also get settings and team.
+    if (isOnlineRole(user?.role)) {
+      const items: NavItem[] = [
+        { href: "/online", label: "Dashboard", icon: LayoutDashboard },
+        { href: "/online/orders", label: "Online Orders", icon: Receipt },
+        { href: "/online/listings", label: "Catalog", icon: ShoppingCart },
+      ];
+      if (isOnlineOwner(user?.role)) {
+        items.push({ href: "/online/settings", label: "Settings", icon: Settings });
+        items.push({ href: "/online/staff", label: "Team", icon: Users });
+      }
+      return items;
+    }
     // STAFF = shop floor: billing + orders reprint + ledger always; inventory
     // only when the owner granted it (user.canManageInventory).
     if (user?.role === "STAFF") {
@@ -63,6 +79,12 @@ export default function Sidebar() {
         { href: "/ledger", label: "Khata", icon: BookOpen },
         { href: "/admin", label: "Admin", icon: Shield },
         { href: "/users", label: "Users", icon: Users },
+        // The platform admin configures the storefront but does not handle
+        // online orders (those belong to the online team).
+        { href: "/online", label: "Online", icon: Globe },
+        { href: "/online/listings", label: "Online catalog", icon: ShoppingCart },
+        { href: "/online/settings", label: "Storefront", icon: Settings },
+        { href: "/online/staff", label: "Online team", icon: Users },
       ];
     }
     const items = [...BASE_NAV_ITEMS];

@@ -16,8 +16,6 @@ export type ShopProductForm = {
   costPrice: string;
   lowStockThreshold: string;
   shopBarcode: string;
-  isOnline: boolean;
-  onlinePrice: string;
 };
 
 export function emptyShopProductForm(): ShopProductForm {
@@ -27,8 +25,6 @@ export function emptyShopProductForm(): ShopProductForm {
     costPrice: "0",
     lowStockThreshold: "10",
     shopBarcode: "",
-    isOnline: false,
-    onlinePrice: "",
   };
 }
 

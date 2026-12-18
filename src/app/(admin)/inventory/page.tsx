@@ -319,8 +319,6 @@ export default function InventoryPage() {
         stockQuantity: stock,
         lowStockThreshold: threshold,
         shopBarcode: sp.shopBarcode,
-        isOnline: sp.isOnline,
-        onlinePrice: sp.onlinePrice,
         status: isOut ? "out" : isLow ? "low" : "ok",
         isLow,
         isOut,
@@ -391,8 +389,6 @@ export default function InventoryPage() {
       costPrice: String(sp.costPrice ?? 0),
       lowStockThreshold: String(sp.lowStockThreshold ?? 10),
       shopBarcode: sp.shopBarcode ?? "",
-      isOnline: sp.isOnline,
-      onlinePrice: sp.onlinePrice != null ? String(sp.onlinePrice) : "",
     });
     setFormError("");
   };
@@ -433,13 +429,10 @@ export default function InventoryPage() {
     const pricePayload = isLoose ? { shopRatePerKg: ratePerKg } : { shopPrice: price };
     const cost = Number(form.costPrice);
     const threshold = Number(form.lowStockThreshold);
-    const onlinePriceInput = form.isOnline ? form.onlinePrice.trim() : "";
-    const onlinePrice = onlinePriceInput !== "" ? Number(onlinePriceInput) : null;
     if (!isLoose && priceInput.trim() === "") return setFormError("Selling price must be 0 or more");
     if (!Number.isFinite(price) || price < 0) return setFormError("Selling price must be 0 or more");
     if (!Number.isFinite(cost) || cost < 0) return setFormError("Buy price must be 0 or more");
     if (!Number.isFinite(threshold) || threshold < 0) return setFormError("Low-stock threshold must be 0 or more");
-    if (onlinePrice != null && (!Number.isFinite(onlinePrice) || onlinePrice < 0)) return setFormError("Online price must be 0 or more");
     setFormError("");
     setSaving(true);
     try {
@@ -450,8 +443,6 @@ export default function InventoryPage() {
           costPrice: cost,
           lowStockThreshold: threshold,
           shopBarcode: form.shopBarcode.trim() || undefined,
-          isOnline: form.isOnline,
-          onlinePrice: onlinePrice ?? undefined,
         });
       } else {
         await updateShopProduct(productTarget.shopProduct.id, {
@@ -459,8 +450,6 @@ export default function InventoryPage() {
           costPrice: cost,
           lowStockThreshold: threshold,
           shopBarcode: form.shopBarcode.trim() || null,
-          isOnline: form.isOnline,
-          onlinePrice,
         });
       }
       setProductTarget(null);

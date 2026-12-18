@@ -64,8 +64,7 @@ function makeShopProduct(overrides: Partial<ShopProduct> = {}): ShopProduct {
     stockQuantity: 12,
     lowStockThreshold: 4,
     shopBarcode: null,
-    isOnline: false,
-    onlinePrice: null,
+
     deletedAt: null,
     createdAt: masterProduct.createdAt,
     updatedAt: masterProduct.updatedAt,

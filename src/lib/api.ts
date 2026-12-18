@@ -139,7 +139,6 @@ export async function fetchShopProducts(params?: {
   search?: string;
   category?: string;
   isEnabled?: boolean;
-  isOnline?: boolean;
   limit?: number;
   page?: number;
 }, opts?: { signal?: AbortSignal }) {
@@ -149,7 +148,6 @@ export async function fetchShopProducts(params?: {
       search: params?.search,
       category: params?.category,
       isEnabled: params?.isEnabled !== undefined ? (params.isEnabled ? "true" : "false") : undefined,
-      isOnline: params?.isOnline !== undefined ? (params.isOnline ? "true" : "false") : undefined,
       limit: params?.limit,
       page: params?.page,
     },
@@ -167,8 +165,6 @@ export async function enableShopProduct(payload: {
   stockQuantity?: number;
   lowStockThreshold?: number;
   shopBarcode?: string;
-  isOnline?: boolean;
-  onlinePrice?: number;
 }, opts?: { signal?: AbortSignal }) {
   const data = await apiClient.post<{ shopProduct: ShopProduct }>("/api/shop-products", payload, opts);
   try {

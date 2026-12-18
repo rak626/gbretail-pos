@@ -2,7 +2,7 @@
 // UX only — the backend enforces the same rules on every route.
 
 /** Values stored on User.role / JWT. */
-export type Role = "SUPER_ADMIN" | "SHOP_OWNER" | "STAFF";
+export type Role = "SUPER_ADMIN" | "SHOP_OWNER" | "STAFF" | "ONLINE_OWNER" | "ONLINE_STAFF";
 
 export type InventoryCapabilities = {
   /** May open the inventory screen at all. */

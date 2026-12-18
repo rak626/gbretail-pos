@@ -50,8 +50,7 @@ function makeShopProduct(id: string): ShopProduct {
     stockQuantity: 25,
     lowStockThreshold: 10,
     shopBarcode: null,
-    isOnline: false,
-    onlinePrice: null,
+
     deletedAt: null,
     createdAt: masterProduct.createdAt,
     updatedAt: masterProduct.updatedAt,

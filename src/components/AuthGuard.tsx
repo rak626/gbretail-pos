@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { fetchMe } from "@/lib/authApi";
+import { isOnlineRole } from "@/lib/roles";
 
 // Grants/roles go stale (owner revokes inventory, deactivation, shop changes) —
 // revalidate at most this often on navigation + window focus.
@@ -111,7 +112,12 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
 
   // Role-based bounces must run as effects, not during render (React anti-pattern).
   const STAFF_BLOCKED = ["/customers", "/analytics", "/settings", "/admin", "/users"];
-  const SUPER_BLOCKED = ["/orders", "/inventory"];
+  // Online orders are the online team's workspace; the platform admin only
+  // configures the storefront.
+  const SUPER_BLOCKED = ["/orders", "/inventory", "/online/orders"];
+  // Online is a separate business: the online team only gets the Online
+  // section (brand-level, no shop/counter), never billing or shop admin.
+  const ONLINE_ALLOWED = ["/online"];
   const staffDenied =
     user?.role === "STAFF" &&
     (STAFF_BLOCKED.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
@@ -119,12 +125,16 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const superDenied =
     user?.role === "SUPER_ADMIN" &&
     (pathname === "/" || SUPER_BLOCKED.some((p) => pathname === p || pathname.startsWith(`${p}/`)));
+  const onlineDenied =
+    isOnlineRole(user?.role) &&
+    !ONLINE_ALLOWED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
   useEffect(() => {
     if (!hasHydrated || checking || pathname === "/login" || !user) return;
     if (staffDenied) router.replace("/");
-    else if (superDenied) router.replace("/admin");
-  }, [hasHydrated, checking, pathname, user, staffDenied, superDenied, router]);
+    else if (superDenied) router.replace(pathname.startsWith("/online") ? "/online" : "/admin");
+    else if (onlineDenied) router.replace("/online");
+  }, [hasHydrated, checking, pathname, user, staffDenied, superDenied, onlineDenied, router]);
 
   if (pathname === "/login") return <>{children}</>;
 
@@ -147,6 +157,9 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   // inventory are owner & staff only. Ledger, Customers, Analytics,
   // Settings, Admin, Users stay accessible. Bounce the rest to /admin.
   if (superDenied) return null;
+
+  // Online team: /online only.
+  if (onlineDenied) return null;
 
   return <>{children}</>;
 }

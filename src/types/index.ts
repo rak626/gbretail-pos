@@ -59,8 +59,6 @@ export type ShopProduct = {
   stockQuantity: number;
   lowStockThreshold: number;
   shopBarcode: string | null;
-  isOnline: boolean;
-  onlinePrice: number | null;
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -163,8 +161,6 @@ export type ShopProductView = {
   stockQuantity: number;
   lowStockThreshold: number;
   shopBarcode: string | null;
-  isOnline: boolean;
-  onlinePrice: number | null;
   status: "out" | "low" | "ok";
   isLow: boolean;
   isOut: boolean;

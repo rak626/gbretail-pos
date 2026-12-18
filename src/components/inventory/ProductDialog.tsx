@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Package } from "lucide-react";
 import type { ShopProductForm } from "./types";
@@ -66,16 +65,6 @@ export default function ProductDialog({ open, onOpenChange, name, category, unit
           <div className="space-y-1.5">
             <Label className="text-[13px]">Barcode</Label>
             <Input value={form.shopBarcode} onChange={(e) => setForm((s) => ({ ...s, shopBarcode: e.target.value }))} placeholder="8901…" className="h-10 font-mono text-[13px]" />
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              <Checkbox id="shop_is_online" checked={form.isOnline} onCheckedChange={(checked) => setForm((s) => ({ ...s, isOnline: checked === true }))} />
-              <Label htmlFor="shop_is_online" className="text-[13px] font-medium cursor-pointer">Online store</Label>
-            </div>
-            {form.isOnline && (
-              <Input type="number" value={form.onlinePrice} onChange={(e) => setForm((s) => ({ ...s, onlinePrice: e.target.value }))} placeholder="Online price ₹" className="h-9 text-sm max-w-[160px]" />
-            )}
           </div>
 
           {formError && (

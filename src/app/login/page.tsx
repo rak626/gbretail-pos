@@ -12,6 +12,7 @@ import { toUserFacingError } from "@/lib/userFacingError";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { ApiError, fetchCounters } from "@/lib/api";
 import { useOnlineStore } from "@/store/onlineStore";
+import { isOnlineRole } from "@/lib/roles";
 import { LogIn, User, AlertCircle, WifiOff } from "lucide-react";
 
 export default function LoginPage() {
@@ -61,7 +62,7 @@ export default function LoginPage() {
       .then((data) => {
         // already valid — super admin has no billing, land on admin
         const role = (data as any)?.user?.role;
-        router.replace(takeNext() ?? (role === "SUPER_ADMIN" ? "/admin" : "/"));
+        router.replace(takeNext() ?? (role === "SUPER_ADMIN" ? "/admin" : isOnlineRole(role) ? "/online" : "/"));
       })
       .catch(() => {
         // no session, stay on login
@@ -87,8 +88,8 @@ export default function LoginPage() {
         if (shop?.id) {
           const cData = await fetchCounters(shop.id);
           counterList = cData.counters;
-        } else if (user.role === "SUPER_ADMIN") {
-          // super admin: fetch all, but keep empty for now
+        } else if (user.role === "SUPER_ADMIN" || isOnlineRole(user.role)) {
+          // platform admin and the brand online team have no counter
           counterList = [];
         } else {
           const me = await fetchMe();
@@ -106,8 +107,9 @@ export default function LoginPage() {
           ? `Signed in — billing on ${assignedName}.`
           : "Login successful — redirecting..."
       );
-      // SUPER_ADMIN never bills (owner & counter-staff only) — land on admin
-      router.replace(takeNext() ?? (user.role === "SUPER_ADMIN" ? "/admin" : "/"));
+      // SUPER_ADMIN never bills (owner & counter-staff only) — land on admin.
+      // Online team is a separate business — land on the Online section.
+      router.replace(takeNext() ?? (user.role === "SUPER_ADMIN" ? "/admin" : isOnlineRole(user.role) ? "/online" : "/"));
     } catch (err) {
       const safe = toUserFacingError(err, "Login failed — check your email and password.");
       setError(

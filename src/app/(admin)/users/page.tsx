@@ -29,12 +29,16 @@ const ROLE_META: Record<string, { label: string; dot: string }> = {
   STAFF: { label: "Staff", dot: "bg-sky-500" },
   SHOP_OWNER: { label: "Shop Owner", dot: "bg-amber-500" },
   SUPER_ADMIN: { label: "Super Admin", dot: "bg-rose-500" },
+  ONLINE_OWNER: { label: "Online Owner", dot: "bg-emerald-500" },
+  ONLINE_STAFF: { label: "Online Staff", dot: "bg-teal-500" },
 };
 
 const ROLE_OPTIONS = [
   { value: "STAFF", label: "Staff", hint: "Bills on a counter, no admin access" },
   { value: "SHOP_OWNER", label: "Shop Owner", hint: "Manages one shop: staff, stock, counters" },
   { value: "SUPER_ADMIN", label: "Super Admin", hint: "All shops, no shop assigned" },
+  { value: "ONLINE_OWNER", label: "Online Owner", hint: "Brand online store: catalog, pricing, team" },
+  { value: "ONLINE_STAFF", label: "Online Staff", hint: "Fulfils online orders, no shop counter" },
 ];
 
 function initials(name: string) {
@@ -135,7 +139,8 @@ export default function UsersPage() {
     if (await block()) return;
     if (!newUser.email || !newUser.password || !newUser.name) return setError("email / password / name required");
     if (newUser.password.length < 6) return setError("Password must be at least 6 characters");
-    if (isSuper && newUser.role !== "SUPER_ADMIN" && !newUser.shopId) return setError("Select a shop for this user");
+    const brandRole = ["SUPER_ADMIN", "ONLINE_OWNER", "ONLINE_STAFF"].includes(newUser.role);
+    if (isSuper && !brandRole && !newUser.shopId) return setError("Select a shop for this user");
     if (creating) return;
     setCreating(true);
     setError("");
@@ -195,14 +200,14 @@ export default function UsersPage() {
   const canToggleStatus = (u: UserRow) => {
     if (!user || u.id === user.id) return false;
     if (isOwner) return u.role === "STAFF";
-    if (isSuper) return u.role === "SHOP_OWNER";
+    if (isSuper) return u.role === "SHOP_OWNER" || u.role === "ONLINE_OWNER";
     return false;
   };
 
   const statusHint = (u: UserRow) => {
     if (!user || u.id === user.id) return "You cannot change your own status.";
     if (isOwner) return u.role === "STAFF" ? "As shop owner you can activate or deactivate this staff account." : "Owners cannot change other owners.";
-    if (isSuper) return u.role === "SHOP_OWNER" ? "As super admin you can activate or deactivate this owner." : "Staff status is managed by their shop owner, not super admin.";
+    if (isSuper) return u.role === "SHOP_OWNER" || u.role === "ONLINE_OWNER" ? "As super admin you can activate or deactivate this owner." : "Staff status is managed by their owner, not super admin.";
     return "";
   };
 
@@ -265,7 +270,7 @@ export default function UsersPage() {
     { value: "all", label: "All roles" },
     { value: "SHOP_OWNER", label: "Shop Owners" },
     { value: "STAFF", label: "Staff" },
-    ...(isSuper ? [{ value: "SUPER_ADMIN", label: "Super Admins" }] : []),
+    ...(isSuper ? [{ value: "SUPER_ADMIN", label: "Super Admins" }, { value: "ONLINE_OWNER", label: "Online Owners" }, { value: "ONLINE_STAFF", label: "Online Staff" }] : []),
   ];
 
   const isFiltered = query.trim() !== "" || roleFilter !== "all" || statusFilter !== "all" || shopFilter !== "all";
@@ -440,7 +445,7 @@ export default function UsersPage() {
                   )}
                 </div>
                 {isSuper ? (
-                  newUser.role !== "SUPER_ADMIN" && (
+                  !["SUPER_ADMIN", "ONLINE_OWNER", "ONLINE_STAFF"].includes(newUser.role) && (
                     <div className="space-y-1.5">
                       <Label className="text-[13px]">Shop *</Label>
                       <Select value={newUser.shopId} onValueChange={(v) => setNewUser((s) => ({ ...s, shopId: v ?? "" }))}>
