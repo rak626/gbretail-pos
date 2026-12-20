@@ -1,5 +1,6 @@
 "use client";
 
+import PageContainer from "@/components/PageContainer";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,8 +42,7 @@ export default function OnlineDashboardPage() {
   }, [load]);
 
   return (
-    <div className="flex-1 overflow-auto p-4 pb-6">
-      <div className="max-w-6xl mx-auto space-y-4">
+    <PageContainer maxWidth="max-w-6xl">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-base font-semibold flex items-center gap-2">
             <Globe className="w-4 h-4 text-primary" /> Online
@@ -54,14 +54,10 @@ export default function OnlineDashboardPage() {
 
         <ErrorMessage message={error} />
 
-        <div className={isSuper ? "grid grid-cols-2 gap-2" : "grid grid-cols-2 md:grid-cols-5 gap-2"}>
-          {!isSuper && (
-            <>
-              <StatCard label="Pending orders" value={summary?.pendingOrders ?? "—"} icon={Clock} />
-              <StatCard label="In progress" value={summary?.inProgressOrders ?? "—"} icon={ShoppingBag} />
-              <StatCard label="Delivered today" value={summary?.deliveredToday ?? "—"} icon={CheckCircle2} />
-            </>
-          )}
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+          <StatCard label="Pending orders" value={summary?.pendingOrders ?? "—"} icon={Clock} />
+          <StatCard label="In progress" value={summary?.inProgressOrders ?? "—"} icon={ShoppingBag} />
+          <StatCard label="Delivered today" value={summary?.deliveredToday ?? "—"} icon={CheckCircle2} />
           <StatCard label="Online products" value={summary ? `${summary.listingEnabled}/${summary.listingTotal}` : "—"} icon={Package} />
           <StatCard
             label="Low stock"
@@ -94,28 +90,20 @@ export default function OnlineDashboardPage() {
               Online pricing is separate from every offline shop. Orders are fulfilled from the default shop&apos;s stock.
             </p>
             <div className="flex flex-wrap gap-2">
-              {!isSuper && (
-                <Link href="/online/orders">
-                  <Button size="sm" variant="outline">Orders</Button>
-                </Link>
-              )}
-              <Link href="/online/listings">
+              <Link href="/orders/online">
+                <Button size="sm" variant="outline">Orders</Button>
+              </Link>
+              <Link href="/catalogue/online">
                 <Button size="sm" variant="outline">Catalog</Button>
               </Link>
               {(isOnlineOwner(user?.role) || isSuper) && (
-                <>
-                  <Link href="/online/settings">
-                    <Button size="sm" variant="outline">Settings</Button>
-                  </Link>
-                  <Link href="/online/staff">
-                    <Button size="sm" variant="outline">Team</Button>
-                  </Link>
-                </>
+                <Link href="/admin/storefront">
+                  <Button size="sm" variant="outline">Settings</Button>
+                </Link>
               )}
             </div>
           </CardContent>
         </Card>
-      </div>
-    </div>
+    </PageContainer>
   );
 }

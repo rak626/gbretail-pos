@@ -27,7 +27,7 @@ type Props = {
 export default function ProductDialog({ open, onOpenChange, name, category, unit, isLoose, editing, form, setForm, formError, saving, offline, offlineReason, onSave }: Props) {
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onOpenChange(false)}>
-      <DialogContent className="sm:max-w-[480px] p-0 gap-0 overflow-hidden max-h-[calc(100%-3rem)] flex flex-col">
+      <DialogContent className="sm:max-w-120 p-0 gap-0 overflow-hidden max-h-[calc(100%-3rem)] flex flex-col">
         <DialogHeader className="p-5 pb-3 shrink-0">
           <DialogTitle className="text-[17px] flex items-center gap-2">
             <Package className="w-4 h-4 text-primary" /> {editing ? "Edit product" : "Enable product"}
@@ -72,8 +72,8 @@ export default function ProductDialog({ open, onOpenChange, name, category, unit
           )}
         </div>
         <DialogFooter className="p-4 gap-3 sm:justify-end border-t shrink-0">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving} className="h-11 px-6 min-w-[110px] text-sm">Cancel</Button>
-          <Button onClick={onSave} disabled={saving || offline} title={offline ? offlineReason : undefined} className="h-11 px-6 min-w-[150px] text-sm">
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving} className="h-11 px-6 min-w-27.5 text-sm">Cancel</Button>
+          <Button onClick={onSave} disabled={saving || offline} title={offline ? offlineReason : undefined} className="h-11 px-6 min-w-37.5 text-sm">
             {saving ? "Saving…" : editing ? "Save changes" : "Enable product"}
           </Button>
         </DialogFooter>

@@ -13,6 +13,7 @@ import { ErrorMessage } from "@/components/ui/error-message";
 import { ApiError, fetchCounters } from "@/lib/api";
 import { useOnlineStore } from "@/store/onlineStore";
 import { isOnlineRole } from "@/lib/roles";
+import { homePath } from "@/lib/access";
 import { LogIn, User, AlertCircle, WifiOff } from "lucide-react";
 
 export default function LoginPage() {
@@ -62,7 +63,7 @@ export default function LoginPage() {
       .then((data) => {
         // already valid — super admin has no billing, land on admin
         const role = (data as any)?.user?.role;
-        router.replace(takeNext() ?? (role === "SUPER_ADMIN" ? "/admin" : isOnlineRole(role) ? "/online" : "/"));
+        router.replace(takeNext() ?? homePath(role));
       })
       .catch(() => {
         // no session, stay on login
@@ -109,7 +110,7 @@ export default function LoginPage() {
       );
       // SUPER_ADMIN never bills (owner & counter-staff only) — land on admin.
       // Online team is a separate business — land on the Online section.
-      router.replace(takeNext() ?? (user.role === "SUPER_ADMIN" ? "/admin" : isOnlineRole(user.role) ? "/online" : "/"));
+      router.replace(takeNext() ?? homePath(user.role));
     } catch (err) {
       const safe = toUserFacingError(err, "Login failed — check your email and password.");
       setError(
@@ -134,7 +135,7 @@ export default function LoginPage() {
           <img
             src="/brand/primary.webp"
             alt="GB Retail — EST. 1992"
-            className="mx-auto h-auto w-full max-w-[280px]"
+            className="mx-auto h-auto w-full max-w-70"
           />
           <h1 className="sr-only">GB Retail Login</h1>
           {process.env.NEXT_PUBLIC_SHOW_DEMO_CREDS === "1" && (

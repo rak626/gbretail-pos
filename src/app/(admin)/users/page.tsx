@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,8 @@ function initials(name: string) {
 
 export default function UsersPage() {
   const user = useAuthStore((s) => s.user);
+  const pathname = usePathname();
+  const isOnlineScope = pathname.startsWith("/users/online");
   const [users, setUsers] = useState<UserRow[]>([]);
   const [shops, setShops] = useState<ShopOpt[]>([]);
   const [shopCounters, setShopCounters] = useState<CounterOpt[]>([]);
@@ -69,6 +72,15 @@ export default function UsersPage() {
   const isSuper = user?.role === "SUPER_ADMIN";
   const isOwner = user?.role === "SHOP_OWNER";
   const isStaff = user?.role === "STAFF";
+
+  // /users/offline and /users/online are two scopes of the same account table.
+  const ONLINE_ROLES = ["ONLINE_OWNER", "ONLINE_STAFF"];
+  const scopedUsers = users.filter((u) => (isOnlineScope ? ONLINE_ROLES.includes(u.role) : !ONLINE_ROLES.includes(u.role)));
+  const roleOptions = ROLE_OPTIONS.filter((o) => (isOnlineScope ? ONLINE_ROLES.includes(o.value) : !ONLINE_ROLES.includes(o.value)));
+
+  useEffect(() => {
+    setNewUser((s) => ({ ...s, role: isOnlineScope ? "ONLINE_STAFF" : "STAFF" }));
+  }, [isOnlineScope]);
 
   const load = async () => {
     setLoading(true);
@@ -268,9 +280,16 @@ export default function UsersPage() {
 
   const ROLE_FILTERS = [
     { value: "all", label: "All roles" },
-    { value: "SHOP_OWNER", label: "Shop Owners" },
-    { value: "STAFF", label: "Staff" },
-    ...(isSuper ? [{ value: "SUPER_ADMIN", label: "Super Admins" }, { value: "ONLINE_OWNER", label: "Online Owners" }, { value: "ONLINE_STAFF", label: "Online Staff" }] : []),
+    ...(isOnlineScope
+      ? [
+          { value: "ONLINE_OWNER", label: "Online Owners" },
+          { value: "ONLINE_STAFF", label: "Online Staff" },
+        ]
+      : [
+          { value: "SHOP_OWNER", label: "Shop Owners" },
+          { value: "STAFF", label: "Staff" },
+          ...(isSuper ? [{ value: "SUPER_ADMIN", label: "Super Admins" }] : []),
+        ]),
   ];
 
   const isFiltered = query.trim() !== "" || roleFilter !== "all" || statusFilter !== "all" || shopFilter !== "all";
@@ -283,7 +302,7 @@ export default function UsersPage() {
   };
 
   const q = query.trim().toLowerCase();
-  const filtered = users.filter((u) => {
+  const filtered = scopedUsers.filter((u) => {
     if (roleFilter !== "all" && u.role !== roleFilter) return false;
     if (statusFilter === "active" && !u.isActive) return false;
     if (statusFilter === "disabled" && u.isActive) return false;
@@ -328,7 +347,7 @@ export default function UsersPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <Select value={roleFilter} onValueChange={(v) => setRoleFilter(v ?? "all")}>
-                    <SelectTrigger className="h-10 min-w-[140px] text-sm" aria-label="Filter by role">
+                    <SelectTrigger className="h-10 min-w-35 text-sm" aria-label="Filter by role">
                       <ArrowDownWideNarrow className="w-4 h-4 text-muted-foreground" />
                       <SelectValue>{ROLE_FILTERS.find((o) => o.value === roleFilter)?.label ?? "All roles"}</SelectValue>
                     </SelectTrigger>
@@ -340,7 +359,7 @@ export default function UsersPage() {
                   </Select>
                   {isSuper && (
                     <Select value={shopFilter} onValueChange={(v) => setShopFilter(v ?? "all")}>
-                      <SelectTrigger className="h-10 min-w-[170px] text-sm" aria-label="Filter by shop">
+                      <SelectTrigger className="h-10 min-w-42.5 text-sm" aria-label="Filter by shop">
                         <SelectValue>
                           {shopFilter === "all" ? "All shops" : (() => {
                             const s = shops.find((x) => x.id === shopFilter);
@@ -382,7 +401,7 @@ export default function UsersPage() {
                   ))}
                 </div>
                 <span className="text-[11px] text-muted-foreground ml-auto tabular-nums">
-                  {isFiltered ? `${filtered.length} of ${users.length} shown` : `${users.length} shown`} • press <kbd className="px-1 rounded border bg-muted">/</kbd> to search
+                  {isFiltered ? `${filtered.length} of ${scopedUsers.length} shown` : `${scopedUsers.length} shown`} • press <kbd className="px-1 rounded border bg-muted">/</kbd> to search
                 </span>
                 {isFiltered && (
                   <Button variant="ghost" size="sm" onClick={clearFilters} className="h-7 text-xs">Clear</Button>
@@ -392,7 +411,7 @@ export default function UsersPage() {
           </Card>
 
           <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-            <DialogContent className="sm:max-w-[620px] p-0 gap-0 overflow-hidden">
+            <DialogContent className="sm:max-w-155 p-0 gap-0 overflow-hidden">
               <DialogHeader className="p-5 pb-3 border-b bg-muted/20">
                 <DialogTitle className="text-[15px]">Create user</DialogTitle>
               </DialogHeader>
@@ -423,10 +442,10 @@ export default function UsersPage() {
                       <Label className="text-[13px]">Role</Label>
                       <Select value={newUser.role} onValueChange={(v) => setNewUser((s) => ({ ...s, role: v ?? "STAFF" }))}>
                         <SelectTrigger className="h-10 text-sm w-full" aria-label="User role">
-                          <SelectValue>{ROLE_OPTIONS.find((o) => o.value === newUser.role)?.label ?? "Staff"}</SelectValue>
+                          <SelectValue>{roleOptions.find((o) => o.value === newUser.role)?.label ?? "Staff"}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          {ROLE_OPTIONS.map((o) => (
+                          {roleOptions.map((o) => (
                             <SelectItem key={o.value} value={o.value}>
                               <span className="flex flex-col items-start">
                                 <span>{o.label}</span>
@@ -502,7 +521,7 @@ export default function UsersPage() {
               </div>
               <DialogFooter className="p-4 gap-2 sm:justify-end border-t bg-muted/20">
                 <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={creating} className="h-10 px-5">Cancel</Button>
-                <Button type="submit" disabled={creating || offline} title={offline ? reason : undefined} className="h-10 px-6 min-w-[130px]">{creating ? "Creating…" : "Create user"}</Button>
+                <Button type="submit" disabled={creating || offline} title={offline ? reason : undefined} className="h-10 px-6 min-w-32.5">{creating ? "Creating…" : "Create user"}</Button>
               </DialogFooter>
               </form>
             </DialogContent>
@@ -516,7 +535,7 @@ export default function UsersPage() {
               </CardTitle>
               {!loading && users.length > 0 && (
                 <span className="text-[11px] text-muted-foreground tabular-nums">
-                  {isFiltered ? `${filtered.length} of ${users.length}` : `${users.length} user${users.length === 1 ? "" : "s"}`}
+                  {isFiltered ? `${filtered.length} of ${scopedUsers.length}` : `${scopedUsers.length} user${scopedUsers.length === 1 ? "" : "s"}`}
                 </span>
               )}
             </CardHeader>
@@ -568,7 +587,7 @@ export default function UsersPage() {
                         return (
                           <TableRow
                             key={u.id}
-                            className="hover:bg-primary/[0.04] cursor-pointer group"
+                            className="hover:bg-primary/4 cursor-pointer group"
                             onClick={() => setSelectedId(u.id)}
                             tabIndex={0}
                             onKeyDown={(e) => { if (e.key === "Enter") setSelectedId(u.id); }}

@@ -1,12 +1,16 @@
 "use client";
 
+import PageContainer from "@/components/PageContainer";
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Save } from "lucide-react";
+import { CreditCard, Globe, IndianRupee, MessageSquare, RefreshCw, Save, Store, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ErrorMessage } from "@/components/ui/error-message";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import {
   fetchOnlineSettings,
@@ -15,6 +19,7 @@ import {
   type OnlineShopOption,
 } from "@/lib/onlineApi";
 import { isOnlineOwner } from "@/lib/roles";
+import { cn } from "@/lib/utils";
 import { errorMessage } from "@/lib/userFacingError";
 import { useAuthStore } from "@/store/authStore";
 
@@ -32,17 +37,21 @@ function ToggleRow({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="flex items-start gap-3 rounded-md border p-3">
-      <input
-        type="checkbox"
+    <label
+      className={cn(
+        "flex items-start gap-3 rounded-md border bg-card px-3 py-2 transition-colors",
+        disabled ? "opacity-60" : "cursor-pointer hover:bg-muted/40",
+      )}
+    >
+      <Checkbox
         checked={checked}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-4 rounded border-input"
+        onCheckedChange={(v) => onChange(v === true)}
+        className="mt-0.5"
       />
-      <span>
-        <span className="block text-sm font-medium">{label}</span>
-        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
+      <span className="min-w-0">
+        <span className="block text-sm font-medium leading-tight">{label}</span>
+        {hint && <span className="mt-0.5 block text-xs text-muted-foreground">{hint}</span>}
       </span>
     </label>
   );
@@ -106,7 +115,7 @@ export default function OnlineSettingsPage() {
   }, [load]);
 
   async function save() {
-    if (await block()) return;
+    if (!canEdit || (await block())) return;
     setSaving(true);
     setError(null);
     setSaved(false);
@@ -134,44 +143,66 @@ export default function OnlineSettingsPage() {
   }
 
   if (loading) {
-    return <p className="p-6 text-sm text-muted-foreground">Loading online settings…</p>;
+    return <p className="p-6 text-sm text-muted-foreground">Loading storefront settings…</p>;
   }
 
+  const enabledChannels = [pickupEnabled && "Pickup", deliveryEnabled && "Delivery", codEnabled && "COD", upiEnabled && "UPI"].filter(Boolean);
+
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <PageContainer maxWidth="max-w-6xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Online settings</h1>
-          <p className="text-sm text-muted-foreground">
-            Brand-level online presence. Prices and orders are separate from the offline shop.
-          </p>
+          <h1 className="flex items-center gap-2 text-base font-semibold">
+            <Globe className="size-4 text-primary" /> Storefront
+          </h1>
         </div>
-        <div className="flex items-center gap-2">
-          {setting && (
-            <Badge variant={setting.isEnabled ? "default" : "outline"}>
-              {setting.isEnabled ? "Online store open" : "Online store closed"}
-            </Badge>
-          )}
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={isEnabled ? "default" : "secondary"} className="gap-1.5 text-[10px]">
+            <span className={cn("size-1.5 rounded-full", isEnabled ? "bg-emerald-400" : "bg-muted-foreground")} />
+            {isEnabled ? "Online store open" : "Online store closed"}
+          </Badge>
           <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw /> Reload
+            <RefreshCw className={loading ? "animate-spin" : ""} /> Reload
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => void save()}
+            disabled={!canEdit || saving || offline}
+            title={offline ? reason : undefined}
+          >
+            <Save /> {saving ? "Saving…" : "Save changes"}
           </Button>
         </div>
       </div>
 
       {!canEdit && (
-        <p className="rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-          Only the online owner or platform admin can change these settings. You can view them.
+        <p className="rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          Read-only: only the online owner or platform admin can change the storefront.
         </p>
       )}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      <ErrorMessage message={error ?? ""} />
       {saved && <p className="text-sm text-emerald-600 dark:text-emerald-400">Settings saved.</p>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Badge variant="outline" className="gap-1 text-[10px]">
+          <Store className="size-3" /> {defaultShopId ? shops.find((s) => s.id === defaultShopId)?.name ?? "Fulfilment shop set" : "No fulfilment shop"}
+        </Badge>
+        {enabledChannels.map((ch) => (
+          <Badge key={String(ch)} variant="outline" className="text-[10px]">
+            {ch}
+          </Badge>
+        ))}
+        {setting?.avgPrepMinutes != null && <Badge variant="outline" className="text-[10px]">~{setting.avgPrepMinutes} min prep</Badge>}
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-2">
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Availability</CardTitle>
+          <CardHeader className="flex items-center gap-2 border-b py-2">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Store className="size-4 text-primary" /> Availability
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-3 p-4">
             <ToggleRow
               label="Online store enabled"
               hint="Turn the whole brand storefront on or off."
@@ -179,33 +210,8 @@ export default function OnlineSettingsPage() {
               disabled={!canEdit}
               onChange={setIsEnabled}
             />
-            <ToggleRow
-              label="Pickup"
-              hint="Customers can collect from the fulfilment shop."
-              checked={pickupEnabled}
-              disabled={!canEdit}
-              onChange={setPickupEnabled}
-            />
-            <ToggleRow
-              label="Delivery"
-              checked={deliveryEnabled}
-              disabled={!canEdit}
-              onChange={setDeliveryEnabled}
-            />
-            <ToggleRow
-              label="Cash on delivery"
-              checked={codEnabled}
-              disabled={!canEdit}
-              onChange={setCodEnabled}
-            />
-            <ToggleRow
-              label="UPI"
-              checked={upiEnabled}
-              disabled={!canEdit}
-              onChange={setUpiEnabled}
-            />
 
-            <div className="space-y-1.5 pt-1">
+            <div className="space-y-1.5">
               <Label htmlFor="default-shop">Fulfilment shop</Label>
               <select
                 id="default-shop"
@@ -225,17 +231,28 @@ export default function OnlineSettingsPage() {
                 Online orders take stock from this shop. One shop today; more later.
               </p>
             </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <ToggleRow label="Pickup" checked={pickupEnabled} disabled={!canEdit} onChange={setPickupEnabled} />
+              <ToggleRow label="Delivery" checked={deliveryEnabled} disabled={!canEdit} onChange={setDeliveryEnabled} />
+              <ToggleRow label="Cash on delivery" checked={codEnabled} disabled={!canEdit} onChange={setCodEnabled} />
+              <ToggleRow label="UPI" checked={upiEnabled} disabled={!canEdit} onChange={setUpiEnabled} />
+            </div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Charges &amp; notes</CardTitle>
+          <CardHeader className="flex items-center gap-2 border-b py-2">
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <IndianRupee className="size-4 text-primary" /> Charges &amp; notes
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 p-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="delivery-fee">Delivery fee (₹)</Label>
+                <Label htmlFor="delivery-fee" className="flex items-center gap-1.5">
+                  <Truck className="size-3.5 text-muted-foreground" /> Delivery fee (₹)
+                </Label>
                 <Input
                   id="delivery-fee"
                   type="number"
@@ -260,7 +277,9 @@ export default function OnlineSettingsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="min-order">Minimum order (₹)</Label>
+                <Label htmlFor="min-order" className="flex items-center gap-1.5">
+                  <CreditCard className="size-3.5 text-muted-foreground" /> Minimum order (₹)
+                </Label>
                 <Input
                   id="min-order"
                   type="number"
@@ -287,26 +306,32 @@ export default function OnlineSettingsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="online-note">Storefront note</Label>
-              <Input
+              <Label htmlFor="online-note" className="flex items-center gap-1.5">
+                <MessageSquare className="size-3.5 text-muted-foreground" /> Storefront note
+              </Label>
+              <Textarea
                 id="online-note"
                 value={onlineNote}
                 disabled={!canEdit}
                 placeholder="Shown to customers, e.g. delivery hours"
                 onChange={(e) => setOnlineNote(e.target.value)}
+                rows={3}
               />
             </div>
-
-            <Button
-              onClick={() => void save()}
-              disabled={!canEdit || saving || offline}
-              title={offline ? reason : undefined}
-            >
-              <Save /> {saving ? "Saving…" : "Save settings"}
-            </Button>
           </CardContent>
         </Card>
       </div>
-    </div>
+
+      <div className="flex justify-end">
+        <Button
+          size="sm"
+          onClick={() => void save()}
+          disabled={!canEdit || saving || offline}
+          title={offline ? reason : undefined}
+        >
+          <Save /> {saving ? "Saving…" : "Save changes"}
+        </Button>
+      </div>
+    </PageContainer>
   );
 }

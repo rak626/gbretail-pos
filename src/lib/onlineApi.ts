@@ -92,6 +92,8 @@ export type OnlineOrderItem = {
 export type OnlineOrder = {
   id: string;
   orderNumber: string;
+  subtotal: DecimalLike;
+  deliveryFee: DecimalLike;
   total: DecimalLike;
   discount: DecimalLike;
   paymentMethod: string;
@@ -106,15 +108,6 @@ export type OnlineOrder = {
   customer: { id: string; name: string; phone: string | null } | null;
   onlineUser: { id: string; name: string; phone: string | null } | null;
   handledByUser: { id: string; name: string } | null;
-};
-
-export type OnlineStaff = {
-  id: string;
-  email: string;
-  name: string;
-  role: string;
-  isActive: boolean;
-  createdAt: string;
 };
 
 export type OnlineSummary = {
@@ -152,16 +145,38 @@ export const fetchOnlineOrders = (params?: Params) =>
 export const updateOnlineOrderStatus = (id: string, status: string) =>
   apiClient.patch<{ order: OnlineOrder }>(`/api/online/orders/${id}/status`, { status });
 
-export const fetchOnlineStaff = () => apiClient.get<{ staff: OnlineStaff[] }>("/api/online/staff");
-
-export const createOnlineStaff = (body: { name: string; email: string; password: string }) =>
-  apiClient.post<{ staff: OnlineStaff }>("/api/online/staff", body);
-
-export const updateOnlineStaff = (id: string, body: Record<string, unknown>) =>
-  apiClient.patch<{ staff: OnlineStaff }>(`/api/online/staff/${id}`, body);
-
-export const deleteOnlineStaff = (id: string) =>
-  apiClient.delete<{ staff: { id: string } }>(`/api/online/staff/${id}`);
-
 export const fetchOnlineSummary = () =>
   apiClient.get<{ summary: OnlineSummary; setting: OnlineSetting }>("/api/online/summary");
+
+export type OnlineCustomer = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  address: string | null;
+  createdAt: string;
+  orderCount: number;
+  totalSpent: number;
+};
+
+export type OnlineCustomerPage = { customers: OnlineCustomer[]; nextCursor: string | null };
+
+export const fetchOnlineCustomers = (params?: Params) =>
+  apiClient.get<OnlineCustomerPage>("/api/online/customers", params);
+
+export type OnlineAnalytics = {
+  rangeDays: number;
+  summary: {
+    orders: number;
+    revenue: number;
+    avgOrderValue: number;
+    customers: number;
+    repeatCustomers: number;
+  };
+  statusCounts: Record<string, number>;
+  daily: { date: string; orders: number; revenue: number }[];
+  topProducts: { name: string; revenue: number; qty: number }[];
+};
+
+export const fetchOnlineAnalytics = (params?: Params) =>
+  apiClient.get<OnlineAnalytics>("/api/online/analytics", params);
