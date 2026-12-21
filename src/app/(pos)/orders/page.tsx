@@ -14,13 +14,15 @@ import { generateReceiptHTML, printReceiptHTML } from "@/lib/print";
 import { derivePayments } from "@/lib/receipt/payments";
 import { useReceiptShop } from "@/hooks/useReceiptShop";
 import { useReceiptMeta } from "@/hooks/useReceiptMeta";
-import { fetchOrders } from "@/lib/api";
+import { fetchOrders, fetchShops } from "@/lib/api";
 import { toUserFacingError, type UserFacingError } from "@/lib/userFacingError";
 import { ErrorMessage } from "@/components/ui/error-message";
 import type { Order } from "@/db/database";
-import { Receipt, User, Phone, CreditCard, ShoppingBag, Printer, X, ChevronLeft, ChevronRight, ChevronRight as GoIcon, Copy, Check, Hash, RefreshCw, CircleUserRound, Search, Calendar } from "lucide-react";
+import { useAuthStore } from "@/store/authStore";
+import RefreshButton from "@/components/RefreshButton";
+import { Receipt, User, Phone, CreditCard, ShoppingBag, Printer, X, ChevronLeft, ChevronRight, ChevronRight as GoIcon, Copy, Check, Hash, CircleUserRound, Search, Calendar } from "lucide-react";
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 50;
 
 type PaymentFilter = "all" | "cash" | "upi" | "khata" | "split";
 
@@ -78,6 +80,8 @@ function initials(name: string) {
 }
 
 export default function OrdersPage() {
+  const role = useAuthStore((s) => s.user?.role);
+  const isSuper = role === "SUPER_ADMIN";
   const [orders, setOrders] = useState<Order[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -85,6 +89,9 @@ export default function OrdersPage() {
   const [orderQ, setOrderQ] = useState("");
   const [customerQ, setCustomerQ] = useState("");
   const [payment, setPayment] = useState<PaymentFilter>("all");
+  const [shopId, setShopId] = useState("");
+  const [shops, setShops] = useState<{ id: string; name: string }[]>([]);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [error, setError] = useState<UserFacingError | null>(null);
@@ -96,14 +103,16 @@ export default function OrdersPage() {
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  const load = useCallback(async (opts: { order?: string; customer?: string; pay?: PaymentFilter; fromD?: string; toD?: string; pageNum?: number }) => {
+  const load = useCallback(async (opts: { order?: string; customer?: string; pay?: PaymentFilter; fromD?: string; toD?: string; pageNum?: number; shop?: string; limit?: number }) => {
     const o = opts.order ?? orderQ;
     const cu = opts.customer ?? customerQ;
     const p = opts.pay ?? payment;
     const f = opts.fromD ?? from;
     const t = opts.toD ?? to;
+    const sh = opts.shop ?? shopId;
+    const lim = opts.limit ?? pageSize;
     const pg = opts.pageNum ?? page;
     if (o.startsWith(" ") || cu.startsWith(" ")) return;
     const oT = o.trim();
@@ -120,9 +129,10 @@ export default function OrdersPage() {
         search: oT || undefined,
         customer: cT || undefined,
         paymentMethod: p === "all" ? undefined : p,
+        shopId: sh || undefined,
         from: f || undefined,
         to: t || undefined,
-        limit: PAGE_SIZE,
+        limit: lim,
         page: pg,
       });
       if (controller.signal.aborted) return;
@@ -136,10 +146,21 @@ export default function OrdersPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [orderQ, customerQ, payment, from, to, page]);
+  }, [orderQ, customerQ, payment, from, to, page, shopId, pageSize]);
 
   useEffect(() => {
-    load({ pageNum: 1 });
+    if (isSuper) {
+      // Platform admin opens on current orders across every shop.
+      const today = toDateInput(new Date());
+      setFrom(today);
+      setTo(today);
+      void fetchShops<{ id: string; name: string }>()
+        .then((d) => setShops(d.shops))
+        .catch(() => setShops([]));
+      load({ fromD: today, toD: today, pageNum: 1 });
+    } else {
+      load({ pageNum: 1 });
+    }
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
       if (abortRef.current) abortRef.current.abort();
@@ -171,6 +192,20 @@ export default function OrdersPage() {
     load({ pay: v, pageNum: 1 });
   };
 
+  const handleShopChange = (v: string | null) => {
+    const value = v ?? "";
+    setShopId(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    load({ shop: value, pageNum: 1 });
+  };
+
+  const handlePageSizeChange = (v: string | null) => {
+    const n = Number(v ?? "");
+    if (![25, 50, 100].includes(n)) return;
+    setPageSize(n);
+    load({ limit: n, pageNum: 1 });
+  };
+
   const setRange = (f: string, t: string) => {
     setFrom(f);
     setTo(t);
@@ -178,7 +213,7 @@ export default function OrdersPage() {
     load({ fromD: f, toD: t, pageNum: 1 });
   };
 
-  const applyPreset = (preset: "today" | "yesterday" | "week") => {
+  const applyPreset = (preset: "today" | "yesterday" | "week" | "all") => {
     const now = new Date();
     if (preset === "today") {
       const s = toDateInput(now);
@@ -188,10 +223,12 @@ export default function OrdersPage() {
       y.setDate(y.getDate() - 1);
       const s = toDateInput(y);
       setRange(s, s);
-    } else {
+    } else if (preset === "week") {
       const s = new Date(now);
       s.setDate(s.getDate() - 6);
       setRange(toDateInput(s), toDateInput(now));
+    } else {
+      setRange("", "");
     }
   };
 
@@ -210,17 +247,18 @@ export default function OrdersPage() {
   };
 
   const activeFilters =
-    (orderQ.trim() ? 1 : 0) + (customerQ.trim() ? 1 : 0) + (payment !== "all" ? 1 : 0) + (from || to ? 1 : 0);
+    (orderQ.trim() ? 1 : 0) + (customerQ.trim() ? 1 : 0) + (payment !== "all" ? 1 : 0) + (from || to ? 1 : 0) + (isSuper && shopId ? 1 : 0);
 
   const handleClearAll = () => {
     setOrderQ("");
     setCustomerQ("");
     setPayment("all");
+    setShopId("");
     setFrom("");
     setTo("");
     if (debounceRef.current) clearTimeout(debounceRef.current);
     if (abortRef.current) abortRef.current.abort();
-    load({ order: "", customer: "", pay: "all", fromD: "", toD: "", pageNum: 1 });
+    load({ order: "", customer: "", pay: "all", shop: "", fromD: "", toD: "", pageNum: 1 });
   };
 
   const goPage = (pg: number) => {
@@ -279,9 +317,7 @@ export default function OrdersPage() {
                 </span>
               )}
             </div>
-            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => load({ pageNum: page })} disabled={loading}>
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
-            </Button>
+            <RefreshButton onClick={() => load({ pageNum: page })} loading={loading} />
           </div>
 
           {/* Filter toolbar — two search fields + payment select + date range */}
@@ -342,6 +378,20 @@ export default function OrdersPage() {
                   </SelectContent>
                 </Select>
 
+                {isSuper && (
+                  <Select value={shopId || "all"} onValueChange={(v) => handleShopChange(v === "all" ? "" : v)}>
+                    <SelectTrigger size="sm" className="h-9 min-w-40" aria-label="Filter by shop">
+                      <SelectValue>{shopId ? shops.find((s) => s.id === shopId)?.name ?? "Shop" : "All shops"}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All shops</SelectItem>
+                      {shops.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
                 <div className="flex items-center gap-1.5 text-xs">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                   <Input type="date" value={from} max={to || undefined} onChange={(e) => handleFromChange(e.target.value)} className="h-9 w-36 text-xs" aria-label="From date" />
@@ -353,18 +403,20 @@ export default function OrdersPage() {
                   <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => applyPreset("today")}>Today</Button>
                   <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => applyPreset("yesterday")}>Yesterday</Button>
                   <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => applyPreset("week")}>Last 7 days</Button>
+                  <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => applyPreset("all")}>All time</Button>
                 </div>
 
                 {activeFilters > 0 && (
-                  <Button variant="ghost" size="sm" className="h-8 text-xs ml-auto" onClick={handleClearAll}>
-                    <X className="w-3.5 h-3.5" /> Clear all
+                  <Button variant="outline" size="sm" className="ml-auto h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive" onClick={handleClearAll}>
+                    <X className="h-3.5 w-3.5" /> Clear all
                   </Button>
                 )}
               </div>
 
-              {(orderQ.trim() || customerQ.trim() || rangeLabel) && (
+              {(orderQ.trim() || customerQ.trim() || rangeLabel || (isSuper && shopId)) && (
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
                   <span className="inline-flex items-center gap-1"><Search className="w-3 h-3" /> Showing:</span>
+                  {isSuper && shopId && <Badge variant="secondary" className="text-[11px]">{shops.find((s) => s.id === shopId)?.name ?? "Shop"}</Badge>}
                   {orderQ.trim() && <Badge variant="secondary" className="font-mono text-[11px]">#{orderQ.trim()}</Badge>}
                   {customerQ.trim() && <Badge variant="secondary" className="text-[11px]">{customerQ.trim()}</Badge>}
                   {payment !== "all" && <Badge variant="secondary" className="capitalize text-[11px]">{payment}</Badge>}
@@ -382,7 +434,7 @@ export default function OrdersPage() {
               </CardTitle>
               {!loading && total > 0 && (
                 <span className="text-[11px] text-muted-foreground tabular-nums">
-                  {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+                  {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}
                 </span>
               )}
             </CardHeader>
@@ -441,6 +493,7 @@ export default function OrdersPage() {
                               const full = o.orderNumber || o.id;
                               const { head, tail } = splitOrderNumber(full);
                               const cust = (o as unknown as { customer?: { name?: string; phone?: string | null } }).customer;
+                              const shopName = (o as unknown as { shop?: { name?: string } }).shop?.name;
                               const firstItem = o.items[0]?.name ?? "—";
                               const extra = o.items.length > 1 ? ` +${o.items.length - 1} more` : "";
                               const isCopied = copiedRow === o.id;
@@ -463,6 +516,9 @@ export default function OrdersPage() {
                                           <div className="font-mono text-[10px] leading-tight text-muted-foreground truncate mt-1">
                                             {head}
                                           </div>
+                                        )}
+                                        {isSuper && shopName && (
+                                          <div className="text-[10px] font-medium text-primary/80 truncate mt-0.5">{shopName}</div>
                                         )}
                                       </div>
                                       <button
@@ -530,6 +586,14 @@ export default function OrdersPage() {
                       Page {page} of {totalPages} • {total} bill{total === 1 ? "" : "s"} • <span className="font-semibold text-foreground">{formatINR(pageRevenue)}</span> on page
                     </span>
                     <div className="flex items-center gap-1">
+                      <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
+                        <SelectTrigger size="sm" className="h-8 w-24" aria-label="Rows per page"><SelectValue>{pageSize} / page</SelectValue></SelectTrigger>
+                        <SelectContent>
+                          {[25, 50, 100].map((n) => (
+                            <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                       <Button variant="outline" size="sm" className="h-8" disabled={page <= 1 || loading} onClick={() => goPage(page - 1)} aria-label="Previous page">
                         <ChevronLeft className="w-4 h-4" /> Prev
                       </Button>
@@ -554,6 +618,7 @@ export default function OrdersPage() {
             const { head, tail } = splitOrderNumber(full);
             const subtotal = o.total + (o.discount || 0);
             const customer = (o as unknown as { customer?: { name: string; phone: string | null } }).customer;
+            const crossShop = o as unknown as { shop?: { name: string } | null; counter?: { name: string } | null };
             const handlePrint = () => {
               const items = o.items.map((it) => ({
                 name: it.name,
@@ -624,6 +689,8 @@ export default function OrdersPage() {
                       )}
                     </span>
                     {o.status && <Badge variant="outline" className="text-[11px]">{o.status}</Badge>}
+                    {crossShop.shop && <Badge variant="outline" className="text-[11px]">{crossShop.shop.name}</Badge>}
+                    {crossShop.counter && <span className="text-[11px] text-muted-foreground">{crossShop.counter.name}</span>}
                   </DrawerDescription>
                 </DrawerHeader>
 
@@ -718,9 +785,11 @@ export default function OrdersPage() {
                   <Button variant="outline" className="flex-1 h-9" onClick={() => setSelectedOrder(null)}>
                     <X className="w-4 h-4" /> Close
                   </Button>
-                  <Button className="flex-1 h-9 bg-primary hover:bg-primary/90" onClick={handlePrint}>
-                    <Printer className="w-4 h-4" /> Print Receipt
-                  </Button>
+                  {!isSuper && (
+                    <Button className="flex-1 h-9 bg-primary hover:bg-primary/90" onClick={handlePrint}>
+                      <Printer className="w-4 h-4" /> Print Receipt
+                    </Button>
+                  )}
                 </div>
               </>
             );

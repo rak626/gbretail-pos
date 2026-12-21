@@ -1,8 +1,9 @@
 "use client";
 
 import PageContainer from "@/components/PageContainer";
+import RefreshButton from "@/components/RefreshButton";
 import { useCallback, useEffect, useState } from "react";
-import { BarChart3, IndianRupee, Package, RefreshCw, Repeat, ShoppingBag } from "lucide-react";
+import { BarChart3, IndianRupee, Package, Repeat, ShoppingBag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -58,9 +59,7 @@ export default function OnlineAnalyticsPage() {
               {range}d
             </Button>
           ))}
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={loading ? "animate-spin" : ""} /> Refresh
-          </Button>
+          <RefreshButton onClick={() => void load()} loading={loading} />
         </div>
       </div>
 

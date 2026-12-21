@@ -1,8 +1,9 @@
 "use client";
 
 import PageContainer from "@/components/PageContainer";
+import RefreshButton from "@/components/RefreshButton";
 import { useCallback, useEffect, useState } from "react";
-import { CreditCard, Globe, IndianRupee, MessageSquare, RefreshCw, Save, Store, Truck } from "lucide-react";
+import { CreditCard, Globe, IndianRupee, MessageSquare, Save, Store, Truck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -161,9 +162,7 @@ export default function OnlineSettingsPage() {
             <span className={cn("size-1.5 rounded-full", isEnabled ? "bg-emerald-400" : "bg-muted-foreground")} />
             {isEnabled ? "Online store open" : "Online store closed"}
           </Badge>
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={loading ? "animate-spin" : ""} /> Reload
-          </Button>
+          <RefreshButton onClick={() => void load()} loading={loading} />
           <Button
             size="sm"
             onClick={() => void save()}

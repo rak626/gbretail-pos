@@ -137,8 +137,9 @@ export default function SearchBox({
     }
     const trimmed = v.trim();
     if (trimmed.length < minChars) {
+      // Keep the partial text: clearing here would wipe the controlled parent
+      // value after the first character, so the input could never reach minChars.
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      onClear?.();
       return;
     }
     // debounce non-empty query at/above minChars

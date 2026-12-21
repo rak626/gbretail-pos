@@ -11,7 +11,8 @@ import { useConfirm } from "@/components/confirm-dialog";
 import { errorMessage, errorAlert } from "@/lib/userFacingError";
 import { ErrorMessage } from "@/components/ui/error-message";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
-import { Shield, Store, Plus, Pencil, Monitor, Trash2, RefreshCw, Power, Users, Package, Receipt, UserX } from "lucide-react";
+import RefreshButton from "@/components/RefreshButton";
+import { Shield, Store, Plus, Pencil, Monitor, Trash2, Power, Users, Package, Receipt, UserX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ShopOwner = { id: string; name: string; email: string; isActive: boolean } | null;
@@ -185,7 +186,7 @@ export default function AdminPage() {
           <div className="flex items-center justify-between">
             <h1 className="text-base font-semibold flex items-center gap-2"><Shield className="w-4 h-4 text-primary" /> Admin — Shops</h1>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className="w-4 h-4" /> Refresh</Button>
+              <RefreshButton onClick={load} loading={loading} />
               <Button size="sm" onClick={openAddShop} disabled={offline} title={offline ? reason : "Create a new shop"}><Plus className="w-4 h-4" /> Add shop</Button>
             </div>
           </div>

@@ -12,7 +12,6 @@ import {
   Package,
   Pencil,
   Plus,
-  RefreshCw,
   Search,
   ToggleLeft,
   ToggleRight,
@@ -34,6 +33,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { StatCard } from "@/components/ui/stat-card";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Table,
   TableBody,
   TableCell,
@@ -42,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useConfirm } from "@/components/confirm-dialog";
+import RefreshButton from "@/components/RefreshButton";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { fetchMasterProducts } from "@/lib/api";
 import {
@@ -331,9 +338,7 @@ export default function OnlineListingsPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={loading ? "animate-spin" : ""} /> Refresh
-          </Button>
+          <RefreshButton onClick={() => void load()} loading={loading} />
           {canWrite && (
             <Button size="sm" onClick={openAdd}>
               <Plus /> Add product
@@ -391,37 +396,45 @@ export default function OnlineListingsPage() {
               </Button>
             </form>
             <div className="flex flex-wrap items-center gap-2">
-              <select
-                value={category}
-                onChange={(e) => {
+              <Select
+                value={category || "all"}
+                onValueChange={(v) => {
+                  if (!v) return;
                   setPage(1);
-                  setCategory(e.target.value);
+                  setCategory(v === "all" ? "" : v);
                 }}
-                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-                aria-label="Filter by category"
               >
-                <option value="">All categories</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-              <select
+                <SelectTrigger className="h-10 min-w-40 text-sm" aria-label="Filter by category">
+                  <SelectValue>{category || "All categories"}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {cat}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select
                 value={status}
-                onChange={(e) => {
+                onValueChange={(v) => {
+                  if (!v) return;
                   setPage(1);
-                  setStatus(e.target.value as StatusFilter);
+                  setStatus(v as StatusFilter);
                 }}
-                className="h-10 rounded-md border border-input bg-background px-3 text-sm"
-                aria-label="Filter by status"
               >
-                {STATUS_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger className="h-10 min-w-40 text-sm" aria-label="Filter by status">
+                  <SelectValue>{STATUS_OPTIONS.find((o) => o.value === status)?.label ?? "All products"}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPTIONS.map((o) => (
+                    <SelectItem key={o.value} value={o.value}>
+                      {o.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {isFiltered && (
                 <Button variant="ghost" className="h-10" onClick={clearFilters}>
                   Clear
@@ -591,10 +604,10 @@ export default function OnlineListingsPage() {
             </div>
           )}
 
-          {totalPages > 1 && !loading && !error && (
+          {!loading && !error && (
             <div className="flex items-center justify-between border-t bg-muted/20 px-4 py-2.5">
               <span className="text-[11px] tabular-nums text-muted-foreground">
-                Showing {(page - 1) * LIMIT + 1}–{Math.min(page * LIMIT, total)} of {total}
+                Page {page} of {totalPages} • {total} total
               </span>
               <div className="flex items-center gap-1">
                 <Button variant="outline" size="sm" className="h-8" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">

@@ -11,8 +11,9 @@ import { StatCard } from "@/components/ui/stat-card";
 import { fetchOnlineSummary, type OnlineSetting, type OnlineSummary } from "@/lib/onlineApi";
 import { errorMessage } from "@/lib/userFacingError";
 import { useAuthStore } from "@/store/authStore";
+import RefreshButton from "@/components/RefreshButton";
 import { isOnlineOwner } from "@/lib/roles";
-import { AlertTriangle, CheckCircle2, Clock, Globe, Package, RefreshCw, ShoppingBag } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Globe, Package, ShoppingBag } from "lucide-react";
 
 export default function OnlineDashboardPage() {
   const user = useAuthStore((s) => s.user);
@@ -47,9 +48,7 @@ export default function OnlineDashboardPage() {
           <h1 className="text-base font-semibold flex items-center gap-2">
             <Globe className="w-4 h-4 text-primary" /> Online
           </h1>
-          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className="w-4 h-4" /> Refresh
-          </Button>
+          <RefreshButton onClick={() => void load()} loading={loading} />
         </div>
 
         <ErrorMessage message={error} />

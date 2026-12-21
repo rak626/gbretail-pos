@@ -8,6 +8,7 @@ import {
   fetchShopProductsPaged,
   fetchShopProductsMeta,
   fetchShopProducts,
+  fetchShops,
   fetchMasterProducts,
   enableShopProduct,
   updateShopProduct,
@@ -75,11 +76,15 @@ export default function InventoryPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<UserFacingError | null>(null);
+  // Platform admin inspects one shop at a time (read-only).
+  const [shops, setShops] = useState<{ id: string; name: string; isActive: boolean }[]>([]);
+  const [viewShopId, setViewShopId] = useState("");
 
   const searchRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const actor = useAuthStore((s) => s.user);
   const role = (actor?.role ?? "") as Role;
+  const isSuper = role === "SUPER_ADMIN";
   const capabilities = inventoryCapabilities(role, Boolean(actor?.canManageInventory));
   const { confirm, notify } = useConfirm();
   const { offline, block, reason } = useOfflineBlock(notify);
@@ -121,6 +126,23 @@ export default function InventoryPage() {
     };
   }, [role]);
 
+  // Platform admin picks one shop to inspect; the view stays read-only.
+  useEffect(() => {
+    if (!isSuper) return;
+    let cancelled = false;
+    fetchShops<{ id: string; name: string; isActive: boolean }>()
+      .then((data) => {
+        if (cancelled) return;
+        const active = data.shops.filter((s) => s.isActive);
+        setShops(active);
+        setViewShopId((cur) => cur || active[0]?.id || "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isSuper]);
+
   const query = useMemo(() => (search.trim().length >= SEARCH_MIN && !search.startsWith(" ") ? search.trim() : undefined), [search]);
 
   const loadCatalog = useCallback(async (pg: number) => {
@@ -131,7 +153,7 @@ export default function InventoryPage() {
     setError(null);
     try {
       const data = await fetchShopProductsPaged(
-        { search: query, category: category !== "All" ? category : undefined, limit: PAGE_LIMIT, page: pg, stock: tab === "low" ? "low" : undefined },
+        { search: query, category: category !== "All" ? category : undefined, limit: PAGE_LIMIT, page: pg, stock: tab === "low" ? "low" : undefined, shopId: isSuper ? viewShopId : undefined },
         { signal: controller.signal }
       );
       if (controller.signal.aborted) return;
@@ -144,7 +166,7 @@ export default function InventoryPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [query, category, tab]);
+  }, [query, category, tab, isSuper, viewShopId]);
 
   const loadMaster = useCallback(async (pg: number) => {
     if (abortRef.current) abortRef.current.abort();
@@ -176,30 +198,32 @@ export default function InventoryPage() {
 
   const loadMeta = useCallback(async () => {
     try {
-      setMeta(await fetchShopProductsMeta());
+      setMeta(await fetchShopProductsMeta({ shopId: isSuper ? viewShopId : undefined }));
     } catch {
       // stats keep their last good values
     }
-  }, []);
+  }, [isSuper, viewShopId]);
 
   const loadEnabledIds = useCallback(async () => {
     try {
-      const data = await fetchShopProducts({ isEnabled: true, limit: 500 });
+      const data = await fetchShopProducts({ isEnabled: true, limit: 500, shopId: isSuper ? viewShopId : undefined });
       setEnabledMasterIds(new Set(data.shopProducts.map((sp) => sp.masterProductId)));
     } catch {
       // best-effort; the Add tab still lists master products
     }
-  }, []);
+  }, [isSuper, viewShopId]);
 
   const loadBatches = useCallback(async () => {
-    if (!capabilities.manage) return;
+    // Owners see batches for their shop; super admin sees them read-only for
+    // the shop being inspected.
+    if (!capabilities.manage && !isSuper) return;
     try {
-      const data = await fetchShopProductBatches({ activeOnly: true });
+      const data = await fetchShopProductBatches({ activeOnly: true, shopId: isSuper ? viewShopId : undefined });
       setAllBatches(data.batches);
     } catch {
       // expiry badges are optional
     }
-  }, [capabilities.manage]);
+  }, [capabilities.manage, isSuper, viewShopId]);
 
   // Reload when the view, search, category or grant changes. Pagination calls
   // loadCurrent explicitly so changing page never resets to page 1 here.
@@ -208,15 +232,19 @@ export default function InventoryPage() {
       setLoading(false);
       return;
     }
+    if (isSuper && !viewShopId) {
+      setLoading(false);
+      return;
+    }
     void loadMeta();
     void loadEnabledIds();
     setPage(1);
     void loadCurrent(1);
-  }, [grantChecked, capabilities.view, capabilities.enable, tab, query, category, loadCurrent, loadMeta, loadEnabledIds]);
+  }, [grantChecked, capabilities.view, capabilities.enable, tab, query, category, loadCurrent, loadMeta, loadEnabledIds, isSuper, viewShopId]);
 
   useEffect(() => {
-    if (capabilities.manage) void loadBatches();
-  }, [capabilities.manage, loadBatches]);
+    if ((capabilities.manage || isSuper) && (!isSuper || viewShopId)) void loadBatches();
+  }, [capabilities.manage, isSuper, viewShopId, loadBatches]);
 
   useEffect(() => {
     const h = () => searchRef.current?.focus();
@@ -555,6 +583,24 @@ export default function InventoryPage() {
       ) : (
         <>
           <div className="max-w-7xl mx-auto space-y-4 w-full flex-1 flex flex-col min-h-0">
+            {isSuper && (
+              <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
+                <Shield className="w-4 h-4 text-primary shrink-0" />
+                <span className="text-[13px] font-medium">Platform admin view</span>
+                <span className="text-xs text-muted-foreground">Read-only. Pick a shop to inspect its catalogue.</span>
+                <select
+                  value={viewShopId}
+                  onChange={(e) => { setViewShopId(e.target.value); setPage(1); }}
+                  className="ml-auto h-8 rounded-md border border-input bg-background px-2.5 text-sm"
+                  aria-label="Shop to inspect"
+                >
+                  {shops.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             <InventoryStats
               total={meta.total}
               low={meta.low}
@@ -599,7 +645,7 @@ export default function InventoryPage() {
               <CardHeader className="py-4 border-b bg-muted/10 flex-row items-center justify-between">
                 <CardTitle className="text-[15px] flex items-center gap-2">
                   <Package className="w-5 h-5 text-primary" />
-                  {tab === "add" ? "Master catalog" : tab === "low" ? "Low stock" : "My catalog"}
+                  {tab === "add" ? "Master catalog" : tab === "low" ? "Low stock" : isSuper ? "Shop catalog" : "My catalog"}
                   <Badge variant="outline" className="ml-2 font-normal text-sm px-2.5 py-0.5">{total} items</Badge>
                 </CardTitle>
               </CardHeader>
@@ -612,7 +658,7 @@ export default function InventoryPage() {
                   </div>
                 ) : (tab === "add" ? masterRows.length === 0 : rows.length === 0) ? (
                   <div className="py-16 text-center">
-                    <div className="text-sm font-medium">{tab === "add" ? "No products found" : tab === "low" ? "No low-stock products" : "No products in your catalog"}</div>
+                    <div className="text-sm font-medium">{tab === "add" ? "No products found" : tab === "low" ? "No low-stock products" : isSuper ? "No products in this shop" : "No products in your catalog"}</div>
                     {isFiltered && (
                       <Button variant="outline" size="sm" className="mt-4" onClick={clearFilters}>Clear filters</Button>
                     )}
@@ -642,7 +688,7 @@ export default function InventoryPage() {
                     )}
                   </div>
                 )}
-                {totalPages > 1 && !loading && !error && (
+                {!loading && !error && (
                   <div className="flex items-center justify-between px-4 py-2.5 border-t bg-muted/20">
                     <span className="text-[11px] text-muted-foreground tabular-nums">
                       Page {page} of {totalPages} • {total} total

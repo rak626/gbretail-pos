@@ -3,11 +3,21 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import SearchBox from "@/components/SearchBox";
 import { ArrowDownWideNarrow, Download, Search } from "lucide-react";
-import type { InventoryCapabilities, InventoryTab, ProductSortBy } from "./types";
+import type {
+  InventoryCapabilities,
+  InventoryTab,
+  ProductSortBy,
+} from "./types";
 import { SORT_OPTIONS } from "./types";
 
 type Props = {
@@ -40,31 +50,49 @@ const TABS: Array<{ value: InventoryTab; label: string }> = [
 export default function InventoryToolbar(p: Props) {
   const sortValue = `${p.sortBy}:${p.sortOrder}`;
   const sortLabel =
-    sortValue === "name:desc" ? "Name Z–A"
-    : sortValue === "stock:desc" ? "Stock: high first"
-    : sortValue === "price:desc" ? "Price: high first"
-    : (SORT_OPTIONS.find((o) => o.value === p.sortBy)?.label ?? "Sort");
+    sortValue === "name:desc"
+      ? "Name Z–A"
+      : sortValue === "stock:desc"
+        ? "Stock: high first"
+        : sortValue === "price:desc"
+          ? "Price: high first"
+          : (SORT_OPTIONS.find((o) => o.value === p.sortBy)?.label ?? "Sort");
 
   return (
     <Card className="py-0 border-primary/20 ring-1 ring-primary/5">
       <CardContent className="p-2 space-y-2.5">
-        <div className="flex gap-1.5" role="tablist" aria-label="Inventory views">
-          {TABS.filter((t) => t.value !== "add" || p.capabilities.enable).map((t) => (
-            <Button
-              key={t.value}
-              variant={p.tab === t.value ? "default" : "outline"}
-              size="sm"
-              role="tab"
-              aria-selected={p.tab === t.value}
-              onClick={() => p.onTab(t.value)}
-              className="h-8"
-            >
-              {t.label}
-              {t.value === "low" && p.lowCount > 0 && (
-                <Badge variant="secondary" className="ml-1.5 h-5 px-1.5 text-[11px]">{p.lowCount}</Badge>
-              )}
-            </Button>
-          ))}
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="tablist"
+          aria-label="Inventory views"
+        >
+          {TABS.filter((t) => t.value !== "add" || p.capabilities.enable).map(
+            (t) => (
+              <Button
+                key={t.value}
+                variant={p.tab === t.value ? "default" : "outline"}
+                size="sm"
+                role="tab"
+                aria-selected={p.tab === t.value}
+                onClick={() => p.onTab(t.value)}
+                className="h-8"
+              >
+                {t.label}
+                {t.value === "low" && p.lowCount > 0 && (
+                  <Badge
+                    variant="secondary"
+                    className="ml-1.5 h-5 px-1.5 text-[11px]"
+                  >
+                    {p.lowCount}
+                  </Badge>
+                )}
+              </Button>
+            ),
+          )}
+          <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">
+            {p.resultCount} shown
+            {p.search || p.category !== "All" ? " • filtered" : ""}
+          </span>
         </div>
 
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
@@ -87,11 +115,17 @@ export default function InventoryToolbar(p: Props) {
               value={sortValue}
               onValueChange={(v) => {
                 if (!v) return;
-                const [by, order] = (v as string).split(":") as [ProductSortBy, "asc" | "desc"];
+                const [by, order] = (v as string).split(":") as [
+                  ProductSortBy,
+                  "asc" | "desc",
+                ];
                 p.onSort(by, order);
               }}
             >
-              <SelectTrigger className="h-10 min-w-42.5 text-sm" aria-label="Sort products">
+              <SelectTrigger
+                className="h-10 min-w-36 text-sm"
+                aria-label="Sort products"
+              >
                 <ArrowDownWideNarrow className="w-4 h-4 text-muted-foreground" />
                 <SelectValue>{sortLabel}</SelectValue>
               </SelectTrigger>
@@ -106,15 +140,25 @@ export default function InventoryToolbar(p: Props) {
                 <SelectItem value="price:desc">Price: high first</SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" className="h-10 px-3" onClick={p.onExport} title="Download current view as CSV">
-              <Download className="w-4 h-4" /> <span className="hidden sm:inline">CSV</span>
+            <Button
+              variant="outline"
+              className="h-10 px-3"
+              onClick={p.onExport}
+              title="Download current view as CSV"
+            >
+              <Download className="w-4 h-4" />{" "}
+              <span className="hidden sm:inline">CSV</span>
             </Button>
           </div>
         </div>
 
         <div className="flex flex-col md:flex-row gap-2 md:items-center">
           <ScrollArea className="flex-1 min-w-0">
-            <div className="flex gap-2 pb-1" role="tablist" aria-label="Categories">
+            <div
+              className="flex gap-2 pb-1"
+              role="tablist"
+              aria-label="Categories"
+            >
               {p.categories.map((cat) => (
                 <Button
                   key={cat}
@@ -131,9 +175,6 @@ export default function InventoryToolbar(p: Props) {
             </div>
             <ScrollBar orientation="horizontal" />
           </ScrollArea>
-          <span className="text-[11px] text-muted-foreground ml-auto tabular-nums">
-            {p.resultCount} shown{p.search || p.category !== "All" ? " • filtered" : ""}
-          </span>
         </div>
       </CardContent>
     </Card>

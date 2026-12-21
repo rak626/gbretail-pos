@@ -1,8 +1,9 @@
 "use client";
 
 import PageContainer from "@/components/PageContainer";
+import RefreshButton from "@/components/RefreshButton";
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Search, Users } from "lucide-react";
+import { Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ErrorMessage } from "@/components/ui/error-message";
@@ -59,9 +60,7 @@ export default function OnlineCustomersPage() {
             Storefront accounts, separate from shop customers and khata.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => void load(false, null)} disabled={loading}>
-          <RefreshCw className={loading ? "animate-spin" : ""} /> Refresh
-        </Button>
+        <RefreshButton onClick={() => void load(false, null)} loading={loading} />
       </div>
 
       <Card>

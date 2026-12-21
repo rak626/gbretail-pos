@@ -12,7 +12,8 @@ import { useAuthStore } from "@/store/authStore";
 import { fetchCounters, fetchUsers, fetchShops, createUser, updateUser, deleteUser } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import SearchBox from "@/components/SearchBox";
-import { Users, Shield, Plus, RefreshCw, ChevronRight, Search, ArrowDownWideNarrow } from "lucide-react";
+import RefreshButton from "@/components/RefreshButton";
+import { Users, Shield, Plus, ChevronRight, Search, ArrowDownWideNarrow } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CounterSelect from "@/components/CounterSelect";
@@ -322,7 +323,7 @@ export default function UsersPage() {
             <h1 className="text-base font-semibold flex items-center gap-2"><Users className="w-4 h-4 text-primary" /> Users {isSuper ? "(All Shops)" : isOwner ? `— ${user.shop?.name ?? "Your Shop"}` : ""}</h1>
             <div className="flex items-center gap-2">
               <Badge variant="outline">{loading ? "loading..." : `${users.length} users`}</Badge>
-              <Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className="w-4 h-4" /> Refresh</Button>
+              <RefreshButton onClick={load} loading={loading} />
               <Button size="sm" onClick={() => { setError(""); setCreateOpen(true); }} disabled={offline} title={offline ? reason : undefined}><Plus className="w-4 h-4" /> Create User</Button>
             </div>
           </div>

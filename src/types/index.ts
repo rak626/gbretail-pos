@@ -210,6 +210,9 @@ export type Order = {
   upiAmount?: number | null;
   customerId?: string | null;
   customer?: Customer | null;
+  /** Present on cross-shop lists (platform admin). */
+  shop?: { id: string; name: string } | null;
+  counter?: { id: string; name: string } | null;
   status: string;
   /** pos = counter sale, online = storefront order (pickup settlement keeps this). */
   channel?: string;

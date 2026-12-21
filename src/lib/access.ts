@@ -45,8 +45,8 @@ export function canAccessPath(role: string | null | undefined, pathname: string)
 
   if (role === "SUPER_ADMIN") {
     if (p === "/") return false;
-    const offlineOrders = under(p, "/orders/offline") || (under(p, "/orders") && !under(p, "/orders/online"));
-    if (offlineOrders || under(p, "/catalogue/offline")) return false;
+    // Platform admin can read every shop's orders and catalogue (with filters),
+    // but never bills. Inventory writes are still refused by the backend.
     return true;
   }
 

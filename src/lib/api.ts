@@ -16,7 +16,7 @@ export type ProductSortBy = "name" | "price" | "stock" | "category" | "recent";
 
 /** Paged shop-product listing with backend-driven search/category/stock filters. */
 export async function fetchShopProductsPaged(
-  params?: { search?: string; category?: string; limit?: number; page?: number; stock?: ProductStockFilter },
+  params?: { search?: string; category?: string; limit?: number; page?: number; stock?: ProductStockFilter; shopId?: string },
   opts?: { signal?: AbortSignal }
 ) {
   return apiClient.get<{ shopProducts: ShopProduct[]; total: number; page: number; limit: number }>(
@@ -27,14 +27,15 @@ export async function fetchShopProductsPaged(
       limit: params?.limit,
       page: params?.page,
       stock: params?.stock && params.stock !== "all" ? params.stock : undefined,
+      shopId: params?.shopId,
     },
     opts
   );
 }
 
 /** Shop-wide product KPIs + distinct categories (never paginated). */
-export async function fetchShopProductsMeta(opts?: { signal?: AbortSignal }) {
-  return apiClient.get<{ total: number; low: number; out: number; categories: string[] }>("/api/shop-products/meta", undefined, opts);
+export async function fetchShopProductsMeta(opts?: { signal?: AbortSignal; shopId?: string }) {
+  return apiClient.get<{ total: number; low: number; out: number; categories: string[] }>("/api/shop-products/meta", { shopId: opts?.shopId }, opts);
 }
 
 /** Apply a signed stock delta; the server enforces non-negativity and alerts. */
@@ -141,6 +142,7 @@ export async function fetchShopProducts(params?: {
   isEnabled?: boolean;
   limit?: number;
   page?: number;
+  shopId?: string;
 }, opts?: { signal?: AbortSignal }) {
   return apiClient.get<{ shopProducts: ShopProduct[]; total: number; page: number; limit: number }>(
     "/api/shop-products",
@@ -150,6 +152,7 @@ export async function fetchShopProducts(params?: {
       isEnabled: params?.isEnabled !== undefined ? (params.isEnabled ? "true" : "false") : undefined,
       limit: params?.limit,
       page: params?.page,
+      shopId: params?.shopId,
     },
     opts
   );
@@ -212,8 +215,8 @@ export async function createShopProductBatch(payload: {
 }
 
 /** Fetch batches for a shop product. */
-export async function fetchShopProductBatches(params?: { shopProductId?: string; activeOnly?: boolean }, opts?: { signal?: AbortSignal }) {
-  return apiClient.get<{ batches: ShopProductBatch[] }>("/api/shop-products/batches", { shopProductId: params?.shopProductId, activeOnly: params?.activeOnly !== false ? "1" : undefined }, opts);
+export async function fetchShopProductBatches(params?: { shopProductId?: string; activeOnly?: boolean; shopId?: string }, opts?: { signal?: AbortSignal }) {
+  return apiClient.get<{ batches: ShopProductBatch[] }>("/api/shop-products/batches", { shopProductId: params?.shopProductId, activeOnly: params?.activeOnly !== false ? "1" : undefined, shopId: params?.shopId }, opts);
 }
 
 // Customers
@@ -306,10 +309,11 @@ export async function createOrder(payload: {
   }
 }
 
-export async function fetchOrders(params?: { page?: number; limit?: number; customerId?: string; search?: string; customer?: string; date?: string; from?: string; to?: string; paymentMethod?: string; channel?: string; status?: string }) {
+export async function fetchOrders(params?: { page?: number; limit?: number; shopId?: string; customerId?: string; search?: string; customer?: string; date?: string; from?: string; to?: string; paymentMethod?: string; channel?: string; status?: string }) {
   return apiClient.get<{ orders: Order[]; total: number; page: number }>("/api/orders", {
     page: params?.page,
     limit: params?.limit,
+    shopId: params?.shopId,
     customerId: params?.customerId,
     search: params?.search,
     customer: params?.customer,

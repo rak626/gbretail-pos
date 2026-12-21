@@ -15,7 +15,8 @@ import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { fetchOnlineOrders, num, updateOnlineOrderStatus, type OnlineOrder } from "@/lib/onlineApi";
 import { errorMessage } from "@/lib/userFacingError";
 import { cn, formatINR } from "@/lib/utils";
-import { Check, ChevronRight, Copy, CreditCard, Phone, Receipt, RefreshCw, Search, ShoppingBag, X } from "lucide-react";
+import RefreshButton from "@/components/RefreshButton";
+import { Check, ChevronRight, Copy, CreditCard, Phone, Receipt, Search, ShoppingBag, X } from "lucide-react";
 
 const LIMIT = 30;
 
@@ -246,9 +247,7 @@ export default function OnlineOrdersPage() {
               </span>
             )}
           </div>
-          <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => void load()} disabled={loading}>
-            <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} /> Refresh
-          </Button>
+          <RefreshButton onClick={() => void load()} loading={loading} />
         </div>
 
         <Card className="border-primary/20 py-0 ring-1 ring-primary/5">
@@ -296,7 +295,7 @@ export default function OnlineOrdersPage() {
               </Select>
 
               {activeFilters > 0 && (
-                <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={clearAll}>
+                <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs text-muted-foreground hover:text-destructive" onClick={clearAll}>
                   <X className="h-3.5 w-3.5" /> Clear all
                 </Button>
               )}
