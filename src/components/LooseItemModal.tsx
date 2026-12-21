@@ -119,11 +119,13 @@ export default function LooseItemModal() {
     const weight = totalGrams;
     const totalPrice = parseFloat(price);
     if (weight > 0 && totalPrice > 0) {
+      // Bill rate × weight (rounded to paise), not the typed target amount:
+      // deriving grams from a target price rounds to whole grams, so the two
+      // can differ by a few paise and the backend rejects any lineTotal drift.
+      const weightKg = weight / 1000;
+      const lineTotal = parseFloat((rate * weightKg).toFixed(2));
       if (isEditMode && editingLooseIndex !== null) {
-        const weightKg = weight / 1000;
         updateWeight(editingLooseIndex, weightKg);
-        // ensure lineTotal is accurate if rate calc drifted
-        // updateWeight already sets lineTotal = weightKg * rate, which matches totalPrice when conversion is correct
       } else {
         addItem({
           productId: looseProduct.id,
@@ -131,8 +133,8 @@ export default function LooseItemModal() {
           price: rate,
           unit: "kg",
           quantity: 0,
-          weight: weight / 1000,
-          lineTotal: totalPrice,
+          weight: weightKg,
+          lineTotal,
           isCustom: false,
           is_loose: true,
           category: looseProduct.category,

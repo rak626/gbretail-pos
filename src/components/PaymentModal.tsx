@@ -77,20 +77,29 @@ export default function PaymentModal() {
   // Cart item ids are shop-product ids (Task 12). Send them as shopProductId;
   // FEFO batch selection stays server-side so the client never guesses a batch.
   const buildOrderItems = (): CheckoutOrderItem[] =>
-    items.map((item) => ({
-      shopProductId: item.isCustom ? null : (item.productId ?? null),
-      name: item.name,
-      price: item.price,
-      unit: item.unit || "pcs",
-      // Loose lines carry quantity 0 + weight; send null quantity so the
-      // backend derives units from weight instead of rejecting 0.
-      quantity: item.weight ? null : (item.quantity ?? null),
-      weight: item.weight ?? null,
-      lineTotal: item.lineTotal,
-      isCustom: item.isCustom,
-      costPrice: item.costPrice ?? null,
-      category: item.category ?? null,
-    }));
+    items.map((item) => {
+      // The backend recomputes lineTotal = price × units and rejects any drift.
+      // Persisted carts can hold stale lines (older billing math), so send the
+      // backend's own math for product lines instead of the stored lineTotal.
+      const units = item.weight && item.weight > 0 ? item.weight : item.quantity;
+      const lineTotal = !item.isCustom && units && units > 0
+        ? Math.round(item.price * units * 100) / 100
+        : item.lineTotal;
+      return {
+        shopProductId: item.isCustom ? null : (item.productId ?? null),
+        name: item.name,
+        price: item.price,
+        unit: item.unit || "pcs",
+        // Loose lines carry quantity 0 + weight; send null quantity so the
+        // backend derives units from weight instead of rejecting 0.
+        quantity: item.weight ? null : (item.quantity ?? null),
+        weight: item.weight ?? null,
+        lineTotal,
+        isCustom: item.isCustom,
+        costPrice: item.costPrice ?? null,
+        category: item.category ?? null,
+      };
+    });
 
   const buildReceiptItems = () =>
     items.map((item) => ({
