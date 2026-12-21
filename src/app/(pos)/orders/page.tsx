@@ -457,8 +457,9 @@ export default function OrdersPage() {
                     <Table>
                       <TableHeader className="sticky top-0 bg-card z-10 shadow-[0_1px_0_var(--border)]">
                         <TableRow className="hover:bg-transparent">
-                          <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-52">Bill No.</TableHead>
-                          <TableHead className="text-[11px] uppercase tracking-wider font-semibold">Items</TableHead>
+                          <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-24">Bill No.</TableHead>
+                          <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-64">Order ID</TableHead>
+                          {isSuper && <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-40">Shop</TableHead>}
                           <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-56">Customer</TableHead>
                           <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-28">Time</TableHead>
                           <TableHead className="text-[11px] uppercase tracking-wider font-semibold w-24">Payment</TableHead>
@@ -470,7 +471,7 @@ export default function OrdersPage() {
                         {loading ? (
                           Array.from({ length: 8 }).map((_, i) => (
                             <TableRow key={`sk-${i}`} className="hover:bg-transparent">
-                              <TableCell colSpan={7}><div className="h-11 rounded-md bg-muted/60 animate-pulse" /></TableCell>
+                              <TableCell colSpan={isSuper ? 8 : 7}><div className="h-11 rounded-md bg-muted/60 animate-pulse" /></TableCell>
                             </TableRow>
                           ))
                         ) : (
@@ -478,7 +479,7 @@ export default function OrdersPage() {
                             const dayTotal = list.reduce((s, o) => s + (o.total || 0), 0);
                             const header = (
                               <TableRow key={`day-${key}`} className="bg-muted/50 hover:bg-muted/50">
-                                <TableCell colSpan={7} className="py-1.5">
+                                <TableCell colSpan={isSuper ? 8 : 7} className="py-1.5">
                                   <div className="flex items-center gap-2 text-[11px]">
                                     <span className="font-bold text-foreground">{dayLabel(key)}</span>
                                     <span className="text-muted-foreground">{new Date(key + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span>
@@ -491,11 +492,9 @@ export default function OrdersPage() {
                             );
                             const rows = list.map((o) => {
                               const full = o.orderNumber || o.id;
-                              const { head, tail } = splitOrderNumber(full);
+                              const { tail } = splitOrderNumber(full);
                               const cust = (o as unknown as { customer?: { name?: string; phone?: string | null } }).customer;
                               const shopName = (o as unknown as { shop?: { name?: string } }).shop?.name;
-                              const firstItem = o.items[0]?.name ?? "—";
-                              const extra = o.items.length > 1 ? ` +${o.items.length - 1} more` : "";
                               const isCopied = copiedRow === o.id;
                               return (
                                 <TableRow
@@ -505,22 +504,14 @@ export default function OrdersPage() {
                                   tabIndex={0}
                                   onKeyDown={(e) => { if (e.key === "Enter") { setSelectedOrder(o); setCopied(false); } }}
                                 >
-                                  {/* Bill No. — short ID big, prefix small */}
+                                  {/* Bill No. */}
+                                  <TableCell className="py-2.5">
+                                    <div className="font-mono font-bold text-[17px] leading-none tracking-tight tabular-nums">#{tail}</div>
+                                  </TableCell>
+                                  {/* Order ID */}
                                   <TableCell className="py-2.5" title={full}>
                                     <div className="flex items-center gap-1.5">
-                                      <div className="min-w-0">
-                                        <div className="font-mono font-bold text-[17px] leading-none tracking-tight tabular-nums">
-                                          #{tail}
-                                        </div>
-                                        {head && (
-                                          <div className="font-mono text-[10px] leading-tight text-muted-foreground truncate mt-1">
-                                            {head}
-                                          </div>
-                                        )}
-                                        {isSuper && shopName && (
-                                          <div className="text-[10px] font-medium text-primary/80 truncate mt-0.5">{shopName}</div>
-                                        )}
-                                      </div>
+                                      <span className="font-mono text-[12px] leading-tight text-muted-foreground truncate">{full}</span>
                                       <button
                                         onClick={(e) => copyFull(o.id, full, e)}
                                         className="opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted-foreground hover:text-foreground shrink-0 transition-opacity"
@@ -530,11 +521,11 @@ export default function OrdersPage() {
                                       </button>
                                     </div>
                                   </TableCell>
-                                  {/* Items preview */}
-                                  <TableCell className="py-2.5">
-                                    <div className="text-[13px] font-medium leading-tight truncate max-w-64">{firstItem}<span className="text-muted-foreground font-normal">{extra}</span></div>
-                                    <div className="text-[11px] text-muted-foreground tabular-nums mt-0.5">{o.items.length} item{o.items.length === 1 ? "" : "s"}{(o.discount || 0) > 0 && <span className="text-emerald-600 dark:text-emerald-400"> • −{formatINR(o.discount)} off</span>}</div>
-                                  </TableCell>
+                                  {isSuper && (
+                                    <TableCell className="py-2.5">
+                                      <span className="text-[13px] font-medium truncate">{shopName ?? "—"}</span>
+                                    </TableCell>
+                                  )}
                                   {/* Customer */}
                                   <TableCell className="py-2.5">
                                     {o.customerId || cust?.name ? (
@@ -587,10 +578,10 @@ export default function OrdersPage() {
                     </span>
                     <div className="flex items-center gap-1">
                       <Select value={String(pageSize)} onValueChange={handlePageSizeChange}>
-                        <SelectTrigger size="sm" className="h-8 w-24" aria-label="Rows per page"><SelectValue>{pageSize} / page</SelectValue></SelectTrigger>
+                        <SelectTrigger size="sm" className="h-8 w-24" aria-label="Rows per page"><SelectValue>{pageSize}</SelectValue></SelectTrigger>
                         <SelectContent>
                           {[25, 50, 100].map((n) => (
-                            <SelectItem key={n} value={String(n)}>{n} / page</SelectItem>
+                            <SelectItem key={n} value={String(n)}>{n}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>

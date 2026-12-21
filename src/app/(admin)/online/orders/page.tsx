@@ -348,8 +348,8 @@ export default function OnlineOrdersPage() {
                   <Table>
                     <TableHeader className="sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]">
                       <TableRow className="hover:bg-transparent">
-                        <TableHead className="w-52 text-[11px] font-semibold uppercase tracking-wider">Order No.</TableHead>
-                        <TableHead className="text-[11px] font-semibold uppercase tracking-wider">Items</TableHead>
+                        <TableHead className="w-28 text-[11px] font-semibold uppercase tracking-wider">Bill No.</TableHead>
+                        <TableHead className="w-64 text-[11px] font-semibold uppercase tracking-wider">Order ID</TableHead>
                         <TableHead className="w-56 text-[11px] font-semibold uppercase tracking-wider">Customer</TableHead>
                         <TableHead className="w-28 text-[11px] font-semibold uppercase tracking-wider">Time</TableHead>
                         <TableHead className="w-24 text-[11px] font-semibold uppercase tracking-wider">Payment</TableHead>
@@ -387,10 +387,8 @@ export default function OnlineOrdersPage() {
                             );
                             const rows = list.map((o) => {
                               const full = o.orderNumber;
-                              const { head, tail } = splitOrderNumber(full);
+                              const { tail } = splitOrderNumber(full);
                               const { name, phone } = customerOf(o);
-                              const firstItem = o.items[0]?.name ?? "—";
-                              const extra = o.items.length > 1 ? ` +${o.items.length - 1} more` : "";
                               return (
                                 <TableRow
                                   key={o.id}
@@ -404,25 +402,16 @@ export default function OnlineOrdersPage() {
                                     if (e.key === "Enter") setSelectedOrder(o);
                                   }}
                                 >
-                                  <TableCell className="py-2.5" title={full}>
+                                  <TableCell className="py-2.5">
                                     <div className="flex items-center gap-1.5">
-                                      <div className="min-w-0">
-                                        <div className="font-mono text-[17px] font-bold leading-none tracking-tight tabular-nums">#{tail}</div>
-                                        {head && <div className="mt-1 truncate font-mono text-[10px] leading-tight text-muted-foreground">{head}</div>}
-                                      </div>
+                                      <div className="font-mono text-[17px] font-bold leading-none tracking-tight tabular-nums">#{tail}</div>
                                       <Badge variant="outline" className={cn("shrink-0 text-[10px]", statusClass(o.status))}>
                                         {STATUS_LABEL[o.status] ?? o.status}
                                       </Badge>
                                     </div>
                                   </TableCell>
-                                  <TableCell className="py-2.5">
-                                    <div className="max-w-64 truncate text-[13px] font-medium leading-tight">
-                                      {firstItem}
-                                      <span className="font-normal text-muted-foreground">{extra}</span>
-                                    </div>
-                                    <div className="mt-0.5 text-[11px] tabular-nums text-muted-foreground">
-                                      {o.items.length} item{o.items.length === 1 ? "" : "s"} · {o.fulfilment === "pickup" ? "Pickup" : "Delivery"}
-                                    </div>
+                                  <TableCell className="py-2.5" title={full}>
+                                    <span className="block truncate font-mono text-[12px] leading-tight text-muted-foreground">{full}</span>
                                   </TableCell>
                                   <TableCell className="py-2.5">
                                     <div className="flex min-w-0 items-center gap-2">
