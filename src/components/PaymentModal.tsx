@@ -82,7 +82,9 @@ export default function PaymentModal() {
       name: item.name,
       price: item.price,
       unit: item.unit || "pcs",
-      quantity: item.quantity ?? null,
+      // Loose lines carry quantity 0 + weight; send null quantity so the
+      // backend derives units from weight instead of rejecting 0.
+      quantity: item.weight ? null : (item.quantity ?? null),
       weight: item.weight ?? null,
       lineTotal: item.lineTotal,
       isCustom: item.isCustom,
