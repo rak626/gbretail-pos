@@ -40,7 +40,7 @@ const SECTIONS: NavSection[] = [
   { label: "Users", hrefs: ["/users/offline", "/users/online"], match: "/users", icon: Users },
   { label: "Analytics", hrefs: ["/analytics/offline", "/analytics/online"], match: "/analytics", icon: BarChart3 },
   { label: "Khata", hrefs: ["/ledger"], match: "/ledger", icon: BookOpen },
-  { label: "Admin", hrefs: ["/admin", "/admin/storefront"], match: "/admin", icon: Shield },
+  { label: "Admin", hrefs: ["/admin", "/admin/storefront"], match: "/admin", icon: Shield, roles: ["SUPER_ADMIN"] },
   { label: "Settings", hrefs: ["/settings"], match: "/settings", icon: Settings, roles: ["SHOP_OWNER"] },
 ];
 
