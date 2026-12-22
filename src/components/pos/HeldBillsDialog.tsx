@@ -142,43 +142,61 @@ export default function HeldBillsDialog() {
                   onClick={() => setSelected(pos)}
                   onMouseEnter={() => setSelected(pos)}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border bg-card p-2.5 cursor-pointer transition-colors",
-                    pos === selectedPos && "border-primary ring-1 ring-primary/60 bg-primary/5",
+                    "rounded-2xl border p-3.5 cursor-pointer transition-all",
+                    pos === selectedPos
+                      ? "border-primary/50 bg-primary/[0.05] ring-2 ring-primary/15 shadow-sm"
+                      : "border-border/70 bg-card hover:border-primary/30 hover:shadow-sm",
                   )}
                 >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-bold">Bill {idx + 1}</span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {items.length} {items.length === 1 ? "item" : "items"}
-                      </span>
-                      <span className="text-[14px] font-extrabold tabular-nums ml-auto">
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold",
+                            pos === selectedPos
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-primary/10 text-primary",
+                          )}
+                        >
+                          {pos + 1}
+                        </span>
+                        <span className="text-sm font-bold">Bill {idx + 1}</span>
+                        <span className="text-[11px] text-muted-foreground tabular-nums">
+                          {items.length} {items.length === 1 ? "item" : "items"}
+                        </span>
+                      </div>
+                      <div className="text-xs text-muted-foreground truncate mt-1.5">
+                        {preview}
+                        {items.length > 2 ? ` +${items.length - 2} more` : ""}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2.5">
+                      <span className="text-[15px] font-extrabold tabular-nums leading-none pt-0.5">
                         {formatINR(total)}
                       </span>
-                    </div>
-                    <div className="text-[11px] text-muted-foreground truncate mt-0.5">
-                      {preview}
-                      {items.length > 2 ? ` +${items.length - 2} more` : ""}
+                      <div className="flex items-center gap-1">
+                        <Button
+                          size="sm"
+                          className="h-8 shrink-0 rounded-full bg-emerald-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-500 active:scale-[0.97]"
+                          onClick={() => resume(idx)}
+                          title="Resume this bill (⇧R)"
+                        >
+                          <Undo2 className="w-3.5 h-3.5" /> Resume
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => discardHeldOrder(idx)}
+                          aria-label={`Delete held bill ${idx + 1}`}
+                          title="Delete held bill (⇧D)"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                  <Button
-                    size="sm"
-                    className="h-9 shrink-0"
-                    onClick={() => resume(idx)}
-                    title="Resume this bill (⇧R)"
-                  >
-                    <Undo2 className="w-3.5 h-3.5" /> Resume
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => discardHeldOrder(idx)}
-                    aria-label={`Delete held bill ${idx + 1}`}
-                    title="Delete held bill (⇧D)"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
                 </div>
               );
             })}
