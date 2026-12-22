@@ -7,6 +7,7 @@ import { useCatalogStore, selectCatalogCategories } from "@/store/catalogStore";
 import { useAuthStore } from "@/store/authStore";
 import CustomerSection from "@/components/CustomerSection";
 import ProductSearchBox from "@/components/pos/ProductSearchBox";
+import { PickupOrderButton } from "@/components/pos/PickupOrderDialog";
 import CartTable from "@/components/CartTable";
 import PosProductCard from "@/components/pos/PosProductCard";
 import PosPayFooter from "@/components/pos/PosPayFooter";
@@ -170,8 +171,11 @@ export default function Home() {
           </div>
           {/* Right: cart + merged pay footer */}
           <div className="col-span-12 lg:col-span-4 flex flex-col min-h-0 overflow-hidden bg-card lg:bg-muted/20 border-t lg:border-t-0 p-3 gap-3">
-            <div className="shrink-0 rounded-2xl border bg-card">
-              <CustomerSection compact hideScan />
+            <div className="shrink-0 grid grid-cols-[3fr_1fr] gap-3">
+              <div className="min-w-0 rounded-2xl border bg-card">
+                <CustomerSection compact hideScan />
+              </div>
+              <PickupOrderButton />
             </div>
             <div className="flex-1 min-h-0 overflow-auto flex flex-col">
               <CartTable />

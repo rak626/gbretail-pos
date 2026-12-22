@@ -15,7 +15,6 @@ import CounterPicker from "@/components/CounterPicker";
 import ShopBadge from "@/components/ShopBadge";
 import StockAlertBell from "@/components/StockAlertBell";
 import HeldPill from "@/components/pos/HeldPill";
-import { PickupOrderButton } from "@/components/pos/PickupOrderDialog";
 
 export default function TopBar() {
   const [time, setTime] = useState("");
@@ -99,7 +98,6 @@ export default function TopBar() {
           <Clock3 className="w-3.5 h-3.5" />
           <span className="text-xs font-medium tabular-nums opacity-95">{time || "—"}</span>
         </Badge>
-        <PickupOrderButton compact />
         <HeldPill />
         <OnlineDot />
         <StockAlertBell />

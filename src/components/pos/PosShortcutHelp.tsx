@@ -19,6 +19,7 @@ const ROWS: Array<{ label: string; keys: string[] }> = [
   { label: "Select customer", keys: ["F3"] },
   { label: "Navigate results + add", keys: ["↑", "↓", "Enter"] },
   { label: "Hold current order", keys: ["F4"] },
+  { label: "Pickup orders", keys: ["Shift", "P"] },
   { label: "Open payment", keys: ["F9"] },
   { label: "Discount", keys: ["Shift", "D"] },
   { label: "Custom item", keys: ["Shift", "X"] },

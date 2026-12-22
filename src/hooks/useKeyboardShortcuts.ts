@@ -15,8 +15,9 @@ export function useKeyboardShortcuts() {
       if (useCartStore.getState().paymentModalOpen) return;
 
       // F-keys work everywhere (even inside search) — this is what the POS UI advertises.
-      // F2 = product search spotlight, F3 = select customer, F4 = hold, F8 = clear,
-      // F9 = pay, ? = shortcut help.
+      // F2 = product search spotlight, F3 = select customer, F4 = hold,
+      // Shift+P = pickup orders (F5 deliberately unused — it's browser refresh),
+      // F8 = clear, F9 = pay, ? = shortcut help.
       // NOTE: billing-only — this hook mounts solely in (pos)/page, so F2 opens
       // the billing palette and never touches admin/inventory search boxes.
       if (e.key === "F2") {
@@ -38,6 +39,13 @@ export function useKeyboardShortcuts() {
           return;
         }
         s.holdOrder();
+        return;
+      }
+      // Shift+P opens pickup orders even from the search box (F-keys section
+      // behavior) — F5 is avoided because it's the browser refresh key.
+      if (e.shiftKey && e.code === "KeyP") {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("open-pickup-orders"));
         return;
       }
       if (e.key === "F8") {
