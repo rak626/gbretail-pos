@@ -20,13 +20,13 @@ export default function HeldPill({ className }: { className?: string }) {
       onClick={() => window.dispatchEvent(new CustomEvent("open-held-bills"))}
       title="Held bills (F4)"
       className={cn(
-        "h-7 shrink-0 inline-flex items-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-semibold shadow-sm transition-colors hover:border-primary/40 hover:text-primary",
+        "h-7 shrink-0 inline-flex items-center gap-1.5 rounded-full border border-amber-400 bg-amber-400 px-2.5 text-xs font-bold text-amber-950 shadow-sm transition-colors hover:bg-amber-300",
         className,
       )}
     >
       <Pause className="h-3.5 w-3.5" aria-hidden />
       Held {count}
-      <Kbd className="hidden xl:inline-flex ml-0.5">F4</Kbd>
+      <Kbd className="hidden xl:inline-flex ml-0.5 border-amber-950/25 bg-amber-950/10 text-amber-950">F4</Kbd>
     </button>
   );
 }
