@@ -21,6 +21,8 @@ export type ReceiptShop = {
   franchiseNote?: string | null;
   /** Default GST rate for the shop; bill-level meta overrides it. */
   gstRate?: number | null;
+  /** Per-shop GST switch; false omits every GST section from the receipt. */
+  gstEnabled?: boolean | null;
   /** Loyalty programme phone shown on the receipt (optional). */
   loyaltyPhone?: string | null;
   /** "Powered By" brand line; defaults to GB Retail. */
@@ -51,6 +53,8 @@ export type ReceiptMeta = {
   payments?: ReceiptPayment[];
   /** Bill-level GST rate (percent). Defaults to shop rate or 5%. */
   gstRate?: number;
+  /** Bill-level GST switch override; false omits every GST section. */
+  gstEnabled?: boolean;
   customerName?: string | null;
   customerPhone?: string | null;
   /** Document title; defaults to "TAX INVOICE" (drafts print "PRE-BILL"). */

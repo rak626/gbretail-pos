@@ -102,6 +102,28 @@ describe("generateReceiptHtml", () => {
     expect(html).toContain("59.00");
   });
 
+  it("counts tendered cash as received and excludes the change row", () => {
+    const html = generateReceiptHtml(
+      ctx({
+        meta: {
+          billNo: "HW18040019642",
+          billDate: "2026-11-04T21:01:37+05:30",
+          payments: [
+            { type: "CASH", reference: "-", amount: 100 },
+            { type: "CHANGE", reference: "-", amount: 41 },
+          ],
+        },
+      }),
+    );
+    expect(html).toContain("CASH");
+    expect(html).toContain("CHANGE");
+    expect(html).toContain("Received Amount :");
+    expect(html).toContain("100.00");
+    expect(html).toContain("Balance Paid :");
+    expect(html).toContain("41.00");
+    expect(html).not.toContain("Balance Due");
+  });
+
   it("escapes shop and item text", () => {
     const html = generateReceiptHtml(
       ctx({
@@ -127,6 +149,47 @@ describe("generateReceiptHtml", () => {
     expect(html).toContain("Discount :");
     expect(html).toContain("-10.00");
     expect(html).toContain("90.00");
+  });
+
+  it("omits every GST section when GST is disabled for the shop", () => {
+    const html = generateReceiptHtml(
+      ctx({
+        shop: { name: "Corner Shop", gstin: "19AAACC7614B1ZV", gstEnabled: false, gstRate: 5 },
+        meta: { billNo: "B-9", billDate: "2026-11-04T21:01:37+05:30" },
+      }),
+    );
+    expect(html).toContain(">BILL<");
+    expect(html).not.toContain("TAX INVOICE");
+    expect(html).not.toContain("GST 5.00%");
+    expect(html).not.toContain("Tax Summary");
+    expect(html).not.toContain("Tax :");
+    expect(html).not.toContain("GST :");
+  });
+
+  it("uses the shop GST rate when enabled and meta carries none", () => {
+    const html = generateReceiptHtml(
+      ctx({
+        shop: { name: "Corner Shop", gstin: "19AAACC7614B1ZV", gstEnabled: true, gstRate: 12 },
+        meta: { billNo: "B-10", billDate: "2026-11-04T21:01:37+05:30" },
+      }),
+    );
+    expect(html).toContain("GST 12.00%");
+    expect(html).toContain("TAX INVOICE");
+    expect(html).toContain("Tax Summary");
+  });
+
+  it("prints a round-off line when the payable total was rounded", () => {
+    const html = generateReceiptHtml(
+      ctx({
+        items: [{ name: "Rice", quantity: 1, price: 260.6, unit: "pcs", lineTotal: 260.6 }],
+        total: 261,
+        discount: 0,
+        shop: { name: "Corner Shop", gstEnabled: false },
+        meta: { billNo: "B-11", billDate: "2026-11-04T21:01:37+05:30" },
+      }),
+    );
+    expect(html).toContain("Round-off :");
+    expect(html).toContain("+0.40");
   });
 
   it("omits optional header and meta lines that have no value", () => {

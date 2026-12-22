@@ -21,6 +21,8 @@ type ShopRow = {
   code?: string | null;
   name: string;
   address?: string | null;
+  gstEnabled?: boolean | null;
+  gstRate?: number | string | null;
   isActive: boolean;
   owner?: ShopOwner;
   staffCount?: number;
@@ -49,6 +51,8 @@ export default function AdminPage() {
   const [dialogEditing, setDialogEditing] = useState<ShopRow | null>(null);
   const [dialogName, setDialogName] = useState("");
   const [dialogAddress, setDialogAddress] = useState("");
+  const [dialogGstEnabled, setDialogGstEnabled] = useState(false);
+  const [dialogGstRate, setDialogGstRate] = useState("");
   const [dialogError, setDialogError] = useState("");
   const [dialogSaving, setDialogSaving] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -102,6 +106,8 @@ export default function AdminPage() {
     setDialogEditing(null);
     setDialogName("");
     setDialogAddress("");
+    setDialogGstEnabled(false);
+    setDialogGstRate("");
     setDialogError("");
     setDialogOpen(true);
   };
@@ -110,6 +116,8 @@ export default function AdminPage() {
     setDialogEditing(s);
     setDialogName(s.name);
     setDialogAddress(s.address ?? "");
+    setDialogGstEnabled(s.gstEnabled === true);
+    setDialogGstRate(s.gstRate == null ? "" : String(Number(s.gstRate)));
     setDialogError("");
     setDialogOpen(true);
   };
@@ -119,10 +127,19 @@ export default function AdminPage() {
     const name = dialogName.trim();
     if (!name) return setDialogError("Shop name required");
     if (name.length > 100) return setDialogError("Name too long (max 100)");
+    const parsedGstRate = Number(dialogGstRate);
+    if (dialogGstEnabled && !(Number.isFinite(parsedGstRate) && parsedGstRate > 0 && parsedGstRate <= 28)) {
+      return setDialogError("Enter GST rate between 0.01 and 28");
+    }
     setDialogError("");
     setDialogSaving(true);
     try {
-      const payload = { name, address: dialogAddress.trim() || null };
+      const payload = {
+        name,
+        address: dialogAddress.trim() || null,
+        gstEnabled: dialogGstEnabled,
+        gstRate: Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 28 ? Math.round((parsedGstRate + Number.EPSILON) * 100) / 100 : 0,
+      };
       if (dialogEditing) {
         await updateShop(dialogEditing.id, payload);
       } else {
@@ -132,6 +149,8 @@ export default function AdminPage() {
       setDialogEditing(null);
       setDialogName("");
       setDialogAddress("");
+      setDialogGstEnabled(false);
+      setDialogGstRate("");
       await load();
     } catch (e) {
       setDialogError(errorMessage(e, "Failed to save shop"));
@@ -215,6 +234,7 @@ export default function AdminPage() {
                               {s.isActive ? "Active" : "Disabled"}
                             </Badge>
                             <Badge variant="outline" className="text-[10px] gap-1"><Monitor className="w-3 h-3" /> {counters.length} counter{counters.length === 1 ? "" : "s"}</Badge>
+                            <Badge variant="outline" className="text-[10px]">{s.gstEnabled === true && Number(s.gstRate) > 0 ? `GST ${Number(s.gstRate)}%` : "GST off"}</Badge>
                           </div>
                           {s.address && <div className="text-xs text-muted-foreground mt-1 truncate">{s.address}</div>}
                         </div>
@@ -274,6 +294,10 @@ export default function AdminPage() {
         setName={setDialogName}
         address={dialogAddress}
         setAddress={setDialogAddress}
+        gstEnabled={dialogGstEnabled}
+        setGstEnabled={setDialogGstEnabled}
+        gstRate={dialogGstRate}
+        setGstRate={setDialogGstRate}
         error={dialogError}
         saving={dialogSaving}
         offline={offline}

@@ -13,6 +13,8 @@ export function useReceiptShop(): ReceiptShop | null {
     address: shop.address,
     city: shop.city,
     gstin: shop.gstin,
+    gstEnabled: shop.gstEnabled ?? null,
+    gstRate: shop.gstRate == null ? null : Number(shop.gstRate),
     gstDate: shop.gstDate,
     fssai: shop.fssai,
     companyName: shop.companyName,

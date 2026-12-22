@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { computeGst, formatBillTimestamp, formatGstDate, money, round2 } from "./tax";
+import { billRoundOff, computeGst, formatBillTimestamp, formatGstDate, money, round2, roundBillTotal } from "./tax";
 
 describe("computeGst", () => {
   it("extracts the inclusive tax and splits it into CGST/SGST", () => {
@@ -33,6 +33,20 @@ describe("computeGst", () => {
     const gst = computeGst(Number.NaN, Number.NaN);
     expect(gst.total).toBe(0);
     expect(gst.rate).toBe(0);
+  });
+});
+
+describe("billRoundOff / roundBillTotal", () => {
+  it("rounds to the nearest rupee, .50 up", () => {
+    expect(billRoundOff(260)).toBe(0);
+    expect(roundBillTotal(260)).toBe(260);
+    expect(billRoundOff(260.4)).toBe(-0.4);
+    expect(roundBillTotal(260.4)).toBe(260);
+    expect(billRoundOff(260.6)).toBe(0.4);
+    expect(roundBillTotal(260.6)).toBe(261);
+    expect(billRoundOff(260.5)).toBe(0.5);
+    expect(roundBillTotal(260.5)).toBe(261);
+    expect(roundBillTotal(0)).toBe(0);
   });
 });
 

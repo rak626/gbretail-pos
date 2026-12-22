@@ -3,11 +3,14 @@
 // consistent with the order's stored payment method.
 
 import type { ReceiptPayment } from "./types";
+import { round2 } from "./tax";
 
 export type PaymentSource = {
   paymentMethod?: string | null;
   cashAmount?: number | null;
   upiAmount?: number | null;
+  /** Cash actually handed over at the counter (≥ total). Informational only — the payable stays `total`. */
+  cashReceived?: number | null;
   total: number;
   upiId?: string | null;
   customerName?: string | null;
@@ -35,6 +38,18 @@ export function derivePayments(src: PaymentSource): ReceiptPayment[] {
   }
   if (method === "card") {
     return [{ type: "CARD", reference: "-", amount: total }];
+  }
+  if (method === "cash") {
+    const received = round2(Number(src.cashReceived) || 0);
+    if (received > total) {
+      // Tendered amount on the CASH row; CHANGE is returned to the customer
+      // (the receipt totaliser excludes it from the received sum).
+      return [
+        { type: "CASH", reference: "-", amount: received },
+        { type: "CHANGE", reference: "-", amount: round2(received - total) },
+      ];
+    }
+    return [{ type: "CASH", reference: "-", amount: total }];
   }
   if (method) {
     return [{ type: method.toUpperCase(), reference: "-", amount: total }];

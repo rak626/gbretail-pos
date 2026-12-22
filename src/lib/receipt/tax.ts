@@ -54,6 +54,18 @@ export function computeGst(total: number, rate: number, gross = total): GstBreak
   };
 }
 
+/** Round-off to the nearest rupee (.50 rounds up); 0 for already-whole totals. */
+export function billRoundOff(netTotal: number): number {
+  const safeNet = Math.max(0, round2(netTotal));
+  return round2(Math.round(safeNet) - safeNet);
+}
+
+/** Payable total after nearest-rupee round-off. */
+export function roundBillTotal(netTotal: number): number {
+  const safeNet = Math.max(0, round2(netTotal));
+  return round2(safeNet + billRoundOff(safeNet));
+}
+
 /** dd-MMM-yyyy HH:mm:ss — the format printed on Indian retail tax invoices. */
 export function formatBillTimestamp(value: Date | string | number = new Date()): string {
   const d = value instanceof Date ? value : new Date(value);

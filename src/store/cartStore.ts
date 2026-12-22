@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Product, CartItem, Order } from "@/types";
 import { PRODUCT } from "@/config/constants";
+import { roundBillTotal } from "@/lib/receipt/tax";
 
 export type { CartItem } from "@/types";
 
@@ -270,7 +271,9 @@ export const useCartStore = create<CartState>()(
       calculateGrandTotal: () => {
         const state = get();
         const subtotal = state.items.reduce((sum, item) => sum + item.lineTotal, 0);
-        return Math.max(0, subtotal - state.discount);
+        const net = Math.max(0, subtotal - state.discount);
+        // Pickup settlement pays the frozen online total — never re-round it.
+        return state.pickupOrder ? net : roundBillTotal(net);
       },
       setHasHydrated: (v) => set({ hasHydrated: v }),
       recordRecentOnSale: () =>

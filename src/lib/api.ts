@@ -273,6 +273,7 @@ export async function createOrder(payload: {
   items: unknown[];
   total: number;
   discount?: number;
+  roundOff?: number;
   paymentMethod: string;
   splitCash?: number;
   splitUpi?: number;
