@@ -8,6 +8,25 @@ describe("derivePayments", () => {
     ]);
   });
 
+  it("prints the tendered amount plus change when cash exceeds the total", () => {
+    expect(derivePayments({ paymentMethod: "cash", total: 260, cashReceived: 500 })).toEqual([
+      { type: "CASH", reference: "-", amount: 500 },
+      { type: "CHANGE", reference: "-", amount: 240 },
+    ]);
+  });
+
+  it("prints a single cash row for an exact tender", () => {
+    expect(derivePayments({ paymentMethod: "cash", total: 260, cashReceived: 260 })).toEqual([
+      { type: "CASH", reference: "-", amount: 260 },
+    ]);
+  });
+
+  it("never prints a tender below the payable total", () => {
+    expect(derivePayments({ paymentMethod: "cash", total: 260, cashReceived: 200 })).toEqual([
+      { type: "CASH", reference: "-", amount: 260 },
+    ]);
+  });
+
   it("uses the shop UPI id as the UPI reference", () => {
     expect(derivePayments({ paymentMethod: "upi", total: 120, upiId: "shop@upi" })).toEqual([
       { type: "UPI", reference: "shop@upi", amount: 120 },

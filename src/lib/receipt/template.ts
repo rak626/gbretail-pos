@@ -5,7 +5,7 @@
 import { UI } from "@/config/constants";
 import type { ReceiptItem } from "@/types";
 import { code128Svg } from "./barcode";
-import { computeGst, DEFAULT_GST_RATE, formatBillTimestamp, formatGstDate, money } from "./tax";
+import { computeGst, DEFAULT_GST_RATE, formatBillTimestamp, formatGstDate, money, round2 } from "./tax";
 import type { ReceiptContext, ReceiptMeta, ReceiptPayment, ReceiptShop } from "./types";
 
 function esc(value: unknown): string {
@@ -65,7 +65,7 @@ function articleCode(item: ReceiptItem): string {
 
 function paymentReceived(payments: ReceiptPayment[]): number {
   return payments
-    .filter((p) => !/khata|credit|payable/i.test(String(p.type)))
+    .filter((p) => !/khata|credit|payable|change/i.test(String(p.type)))
     .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
 }
 
@@ -85,15 +85,26 @@ function hasValue(value: unknown): boolean {
   return String(value ?? "").trim().length > 0;
 }
 
-function headerHtml(shop: ReceiptShop | null | undefined): string {
+/** GST is active only when enabled (legacy absent flag keeps the 5% default) and rate > 0. */
+function resolveGst(shop: ReceiptShop | null | undefined, meta: ReceiptMeta | null | undefined): { active: boolean; rate: number } {
+  const enabledRaw = meta?.gstEnabled ?? shop?.gstEnabled;
+  const enabled = enabledRaw == null ? undefined : Boolean(enabledRaw);
+  if (enabled === false) return { active: false, rate: 0 };
+  const rate = Number(meta?.gstRate ?? shop?.gstRate ?? DEFAULT_GST_RATE) || 0;
+  return { active: rate > 0, rate };
+}
+
+function headerHtml(shop: ReceiptShop | null | undefined, gstActive = true): string {
   if (!shop) return `<div class="store">Retail Store</div>`;
   const storeName = esc(String(shop.receiptName ?? "").trim() || String(shop.name ?? "").trim() || "Retail Store");
   const address = String(shop.address ?? "").trim();
   const gstDate = formatGstDate(shop.gstDate);
-  const gst = [
-    hasValue(shop.gstin) ? `<span>GST : ${esc(shop.gstin)}</span>` : "",
-    gstDate ? `<span>De ${esc(gstDate)}</span>` : "",
-  ].filter(Boolean).join("");
+  const gst = gstActive
+    ? [
+        hasValue(shop.gstin) ? `<span>GST : ${esc(shop.gstin)}</span>` : "",
+        gstDate ? `<span>De ${esc(gstDate)}</span>` : "",
+      ].filter(Boolean).join("")
+    : "";
   return `
     <div class="store">${storeName}</div>
     ${hasValue(shop.city) ? `<div class="city">${esc(shop.city)}</div>` : ""}
@@ -122,7 +133,7 @@ function metaHtml(meta: ReceiptMeta | null | undefined, draft: boolean, billNo: 
   `;
 }
 
-function itemsHtml(items: ReceiptItem[], gstRate: number, discount: number, gross: number): string {
+function itemsHtml(items: ReceiptItem[], gstRate: number, discount: number, gross: number, gstActive = true): string {
   const rows = items.map((item) => {
     const qty = qtyValue(item);
     const uom = uomLabel(item);
@@ -163,7 +174,7 @@ function itemsHtml(items: ReceiptItem[], gstRate: number, discount: number, gros
         </tr>
       </thead>
       <tbody>
-        <tr class="gst-group"><td colspan="5">GST ${gstRate.toFixed(2)}%</td></tr>
+        ${gstActive ? `<tr class="gst-group"><td colspan="5">GST ${gstRate.toFixed(2)}%</td></tr>` : ""}
         ${rows}
         <tr class="items-total">
           <td colspan="2">Items: ${lineCount(items)}</td>
@@ -176,13 +187,14 @@ function itemsHtml(items: ReceiptItem[], gstRate: number, discount: number, gros
   `;
 }
 
-function totalsHtml(gross: number, discount: number, total: number, tax: number, received: number, due: number, balancePaid: number): string {
+function totalsHtml(gross: number, discount: number, total: number, tax: number, received: number, due: number, balancePaid: number, gstActive = true, roundOff = 0): string {
   return `
     <table class="totals">
       <tbody>
         <tr><td>Gross sale value :</td><td class="right">${money(gross)}</td></tr>
         ${discount > 0 ? `<tr><td>Discount :</td><td class="right">-${money(discount)}</td></tr>` : ""}
-        <tr><td>Tax :</td><td class="right">${money(tax)}</td></tr>
+        ${gstActive ? `<tr><td>Tax :</td><td class="right">${money(tax)}</td></tr>` : ""}
+        ${roundOff !== 0 ? `<tr><td>Round-off :</td><td class="right">${roundOff > 0 ? "+" : "-"}${money(Math.abs(roundOff))}</td></tr>` : ""}
         <tr class="strong"><td>Net Payable :</td><td class="right">${money(total)}</td></tr>
         <tr><td>Received Amount :</td><td class="right">${money(received)}</td></tr>
         <tr><td>Balance Paid :</td><td class="right">${money(balancePaid)}</td></tr>
@@ -234,8 +246,10 @@ export function generateReceiptHtml(ctx: ReceiptContext): string {
   const safeDiscount = Number(discount) || 0;
   const itemsGross = items.reduce((sum, item) => sum + (Number(item.lineTotal) || 0), 0);
   const gross = itemsGross > 0 ? itemsGross : safeTotal + safeDiscount;
-  const gstRate = Number(meta?.gstRate ?? shop?.gstRate ?? DEFAULT_GST_RATE) || 0;
-  const tax = computeGst(safeTotal, gstRate, gross);
+  const gst = resolveGst(shop, meta);
+  const gstRate = gst.rate;
+  const tax = computeGst(safeTotal, gst.active ? gstRate : 0, gross);
+  const roundOff = round2(safeTotal - round2(gross - safeDiscount));
 
   const widthMm = widthMmFrom(meta?.widthMm ?? UI.RECEIPT_WIDTH_MM);
   const printableWidth = `${Math.max(40, widthMm - 6)}mm`;
@@ -243,7 +257,7 @@ export function generateReceiptHtml(ctx: ReceiptContext): string {
   const billNo = String(meta?.billNo ?? "").trim();
   const draft = meta?.isDraft ?? (!billNo || /draft|not saved/i.test(billNo));
   const displayBillNo = billNo || "DRAFT — NOT SAVED";
-  const title = String(meta?.title ?? "").trim() || (draft ? "PRE-BILL" : "TAX INVOICE");
+  const title = String(meta?.title ?? "").trim() || (draft ? "PRE-BILL" : gst.active ? "TAX INVOICE" : "BILL");
   const barcode = draft ? "" : code128Svg(billNo);
 
   const payments: ReceiptPayment[] = meta?.payments?.length
@@ -302,14 +316,14 @@ export function generateReceiptHtml(ctx: ReceiptContext): string {
   .right { text-align: right; } .left { text-align: left; } .center { text-align: center; }
 </style></head>
 <body><div class="receipt">
-  <div class="head">${headerHtml(shop)}</div>
+  <div class="head">${headerHtml(shop, gst.active)}</div>
   <div class="doc-title">${esc(title)}</div>
   ${barcode ? `<div class="barcode">${barcode}</div>` : ""}
   ${metaHtml(meta, draft, displayBillNo)}
-  ${itemsHtml(items, gstRate, safeDiscount, gross)}
-  ${totalsHtml(gross, safeDiscount, safeTotal, tax.tax, received, due, balancePaid)}
+  ${itemsHtml(items, gstRate, safeDiscount, gross, gst.active)}
+  ${totalsHtml(gross, safeDiscount, safeTotal, tax.tax, received, due, balancePaid, gst.active, roundOff)}
   ${paymentsHtml(payments)}
-  ${taxHtml(gstRate, tax.taxable, tax.cgst, tax.sgst, tax.cess, safeTotal)}
+  ${gst.active ? taxHtml(gstRate, tax.taxable, tax.cgst, tax.sgst, tax.cess, safeTotal) : ""}
   ${loyaltyPhone ? `<div class="loyalty">Loyalty Points Added to Mobile: #${esc(loyaltyPhone)}</div>` : ""}
   <div class="footer">${esc(footer)}</div>
   <div class="powered">Powered By ${esc(poweredBy)}</div>

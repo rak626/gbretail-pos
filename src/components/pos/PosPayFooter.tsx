@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useCartStore } from "@/store/cartStore";
+import { useAuthStore } from "@/store/authStore";
+import { computeGst, round2 } from "@/lib/receipt/tax";
 import { formatINR } from "@/lib/format";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,11 +26,17 @@ export default function PosPayFooter() {
   const openPaymentModal = useCartStore((s) => s.openPaymentModal);
   const calculateGrandTotal = useCartStore((s) => s.calculateGrandTotal);
   const pickupOrder = useCartStore((s) => s.pickupOrder);
+  const shop = useAuthStore((s) => s.shop);
 
   const [showDisc, setShowDisc] = useState(false);
   const [val, setVal] = useState("");
 
   const grand = calculateGrandTotal();
+  const net = round2(Math.max(0, items.reduce((s, i) => s + i.lineTotal, 0) - discount));
+  const roundOff = round2(grand - net);
+  const gstRate = Number(shop?.gstRate ?? 0) || 0;
+  const gstActive = !pickupOrder && shop?.gstEnabled === true && gstRate > 0;
+  const gstTax = gstActive ? computeGst(grand, gstRate).tax : 0;
   const count = items.length;
   const empty = count === 0;
   const holdDisabled = empty && heldOrders.length === 0;
@@ -66,9 +74,20 @@ export default function PosPayFooter() {
             )}
           </span>
           <span className="text-[13px] text-muted-foreground font-medium">
-            Total <span className="text-foreground font-black text-[24px] tabular-nums tracking-tight ml-1">{formatINR(grand)}</span>
+            Grand Total <span className="text-foreground font-black text-[24px] tabular-nums tracking-tight ml-1">{formatINR(grand)}</span>
           </span>
         </div>
+
+        {!empty && (gstActive || roundOff !== 0) && (
+          <div className="space-y-0.5 text-right text-[12px] text-muted-foreground font-medium">
+            {gstActive && (
+              <div>GST ({gstRate}% Incl.) <span className="tabular-nums text-foreground/80 ml-1">{formatINR(gstTax)}</span></div>
+            )}
+            {roundOff !== 0 && (
+              <div>Round-off <span className="tabular-nums text-foreground/80 ml-1">{roundOff > 0 ? "+" : "−"}{formatINR(Math.abs(roundOff))}</span></div>
+            )}
+          </div>
+        )}
 
         {showDisc && (
           <div className="flex gap-2">

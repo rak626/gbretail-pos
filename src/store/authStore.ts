@@ -25,6 +25,8 @@ export type Shop = {
   city?: string | null;
   receiptName?: string | null;
   gstin?: string | null;
+  gstEnabled?: boolean | null;
+  gstRate?: number | string | null;
   gstDate?: string | null;
   fssai?: string | null;
   companyName?: string | null;

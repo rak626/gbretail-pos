@@ -59,6 +59,8 @@ export default function SettingsPage() {
     city: "",
     companyName: "",
     gstin: "",
+    gstEnabled: false,
+    gstRate: "",
     gstDate: "",
     fssai: "",
     franchiseNote: "",
@@ -103,6 +105,8 @@ export default function SettingsPage() {
           city: str(s.city),
           companyName: str(s.companyName),
           gstin: str(s.gstin),
+          gstEnabled: s.gstEnabled === true,
+          gstRate: s.gstRate == null || s.gstRate === "" ? "" : String(Number(s.gstRate)),
           gstDate: str(s.gstDate),
           fssai: str(s.fssai),
           franchiseNote: str(s.franchiseNote),
@@ -121,6 +125,8 @@ export default function SettingsPage() {
           city: str(s.city),
           companyName: str(s.companyName),
           gstin: str(s.gstin),
+          gstEnabled: s.gstEnabled === true,
+          gstRate: s.gstRate == null || s.gstRate === "" ? "" : String(Number(s.gstRate)),
           gstDate: str(s.gstDate),
           fssai: str(s.fssai),
           franchiseNote: str(s.franchiseNote),
@@ -134,6 +140,11 @@ export default function SettingsPage() {
   const handleSaveReceipt = async () => {
     if (!user?.shopId) return;
     if (await block()) return;
+    const parsedGstRate = Number(receipt.gstRate);
+    if (receipt.gstEnabled && !(Number.isFinite(parsedGstRate) && parsedGstRate > 0 && parsedGstRate <= 28)) {
+      setReceiptError("Enter GST rate between 0.01 and 28");
+      return;
+    }
     setReceiptSaving(true);
     setReceiptError("");
     try {
@@ -143,6 +154,8 @@ export default function SettingsPage() {
         city: trim(receipt.city),
         companyName: trim(receipt.companyName),
         gstin: trim(receipt.gstin),
+        gstEnabled: receipt.gstEnabled,
+        gstRate: Number.isFinite(parsedGstRate) && parsedGstRate >= 0 && parsedGstRate <= 28 ? Math.round((parsedGstRate + Number.EPSILON) * 100) / 100 : 0,
         gstDate: trim(receipt.gstDate),
         fssai: trim(receipt.fssai),
         franchiseNote: trim(receipt.franchiseNote),
@@ -282,6 +295,8 @@ export default function SettingsPage() {
                 <dd className="font-mono text-[13px] truncate" title={receipt.gstin || "—"}>{receipt.gstin || <span className="text-muted-foreground">—</span>}</dd>
                 <dt className="text-xs text-muted-foreground self-center">GST date</dt>
                 <dd className="font-mono text-[13px] truncate" title={receipt.gstDate || "—"}>{receipt.gstDate || <span className="text-muted-foreground">—</span>}</dd>
+                <dt className="text-xs text-muted-foreground self-center">GST</dt>
+                <dd className="text-[13px] truncate">{receipt.gstEnabled ? `${receipt.gstRate || "—"}%` : "Disabled"}</dd>
                 <dt className="text-xs text-muted-foreground self-center">FSSAI</dt>
                 <dd className="font-mono text-[13px] truncate" title={receipt.fssai || "—"}>{receipt.fssai || <span className="text-muted-foreground">—</span>}</dd>
                 <dt className="text-xs text-muted-foreground self-center">Franchise</dt>

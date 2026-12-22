@@ -12,6 +12,8 @@ export type ReceiptDraft = {
   city: string;
   companyName: string;
   gstin: string;
+  gstEnabled: boolean;
+  gstRate: string;
   gstDate: string;
   fssai: string;
   franchiseNote: string;
@@ -76,6 +78,31 @@ export default function ReceiptDrawer({ open, onOpenChange, draft, setDraft, err
                 className="h-10 text-sm font-mono"
                 maxLength={15}
               />
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 text-[13px] font-medium">
+                <input
+                  type="checkbox"
+                  checked={draft.gstEnabled}
+                  onChange={(e) => setDraft({ ...draft, gstEnabled: e.target.checked })}
+                  className="h-4 w-4 accent-primary"
+                />
+                GST enabled
+              </label>
+              <div className="flex items-center gap-2 flex-1">
+                <Label className="text-[13px]">Rate %</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="28"
+                  value={draft.gstRate}
+                  onChange={(e) => setDraft({ ...draft, gstRate: e.target.value })}
+                  placeholder="e.g. 5"
+                  disabled={!draft.gstEnabled}
+                  className="h-10 text-sm"
+                />
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
