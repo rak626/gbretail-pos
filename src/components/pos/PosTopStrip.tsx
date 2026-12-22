@@ -11,6 +11,7 @@ import UserMenu from "@/components/UserMenu";
 import CounterPicker from "@/components/CounterPicker";
 import ShopBadge from "@/components/ShopBadge";
 import HeldPill from "@/components/pos/HeldPill";
+import { PickupOrderButton } from "@/components/pos/PickupOrderDialog";
 
 /**
  * Kiosk top strip — same status pills as the admin TopBar (clock, online,
@@ -47,6 +48,7 @@ export default function PosTopStrip() {
           <Clock3 className="w-3.5 h-3.5" />
           <span className="text-xs font-medium tabular-nums opacity-95">{time || "—"}</span>
         </Badge>
+        <PickupOrderButton compact />
         <HeldPill />
         <OnlineDot />
         <Button

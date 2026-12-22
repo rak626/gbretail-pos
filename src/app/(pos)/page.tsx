@@ -6,12 +6,11 @@ import { useCartStore, initializeOfflineDetection } from "@/store/cartStore";
 import { useCatalogStore, selectCatalogCategories } from "@/store/catalogStore";
 import { useAuthStore } from "@/store/authStore";
 import CustomerSection from "@/components/CustomerSection";
-import ProductSearchTrigger from "@/components/pos/ProductSearchTrigger";
+import ProductSearchBox from "@/components/pos/ProductSearchBox";
 import CartTable from "@/components/CartTable";
 import PosProductCard from "@/components/pos/PosProductCard";
 import PosPayFooter from "@/components/pos/PosPayFooter";
 import PosShortcutHelp from "@/components/pos/PosShortcutHelp";
-import { PickupOrderButton } from "@/components/pos/PickupOrderDialog";
 import SearchPalette from "@/components/pos/SearchPalette";
 import LooseItemModal from "@/components/LooseItemModal";
 import CustomItemModal from "@/components/CustomItemModal";
@@ -107,8 +106,8 @@ export default function Home() {
         <div className="grid grid-cols-12 gap-0 flex-1 min-h-0">
           {/* Left: customer card + search card */}
           <div className="col-span-12 lg:col-span-8 flex flex-col min-h-0 overflow-hidden lg:border-r bg-muted/40 p-3 gap-3">
-            <div className="shrink-0 rounded-2xl border bg-card">
-              <CustomerSection compact hideScan />
+            <div className="shrink-0">
+              <ProductSearchBox />
             </div>
             <div className="flex-1 rounded-2xl border bg-card min-h-0 overflow-hidden flex flex-col">
               <div className="shrink-0 p-3 pb-2 flex gap-1.5 overflow-x-auto items-center">
@@ -123,8 +122,6 @@ export default function Home() {
                     {c}
                   </Button>
                 ))}
-                <span className="flex-1 min-w-2" aria-hidden />
-                <ProductSearchTrigger />
               </div>
               <div className="flex-1 overflow-auto px-3 pb-3 min-h-0 flex flex-col gap-4">
               {counterBlocked ? (
@@ -173,7 +170,9 @@ export default function Home() {
           </div>
           {/* Right: cart + merged pay footer */}
           <div className="col-span-12 lg:col-span-4 flex flex-col min-h-0 overflow-hidden bg-card lg:bg-muted/20 border-t lg:border-t-0 p-3 gap-3">
-            <PickupOrderButton />
+            <div className="shrink-0 rounded-2xl border bg-card">
+              <CustomerSection compact hideScan />
+            </div>
             <div className="flex-1 min-h-0 overflow-auto flex flex-col">
               <CartTable />
             </div>

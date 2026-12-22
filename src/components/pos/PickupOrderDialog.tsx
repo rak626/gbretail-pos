@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { PackageSearch, Loader2, Lock, PhoneCall } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import { fetchOrder, fetchOrders } from "@/lib/api";
@@ -33,12 +34,24 @@ function statusBadge(status: string) {
   return <Badge variant="outline">{status}</Badge>;
 }
 
-export function PickupOrderButton() {
+export function PickupOrderButton({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // Mounted in both top bars; only relevant on the billing screen.
+  if (pathname !== "/") return null;
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} className="w-full h-11 rounded-2xl text-[13px] font-semibold gap-1.5 shrink-0" title="Find an online pickup order by ID or phone">
-        <PackageSearch className="w-4 h-4" /> Pickup order
+      <Button
+        variant="outline"
+        onClick={() => setOpen(true)}
+        className={
+          compact
+            ? "h-8 w-auto shrink-0 gap-1.5 rounded-full px-3 text-xs font-semibold"
+            : "w-full h-11 rounded-2xl text-[13px] font-semibold gap-1.5 shrink-0"
+        }
+        title="Find an online pickup order by ID or phone"
+      >
+        <PackageSearch className="w-4 h-4" /> {compact ? "Pickup" : "Pickup order"}
       </Button>
       {open && <PickupOrderDialog open={open} onOpenChange={setOpen} />}
     </>
