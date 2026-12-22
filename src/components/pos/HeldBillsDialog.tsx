@@ -76,6 +76,12 @@ export default function HeldBillsDialog() {
         return;
       }
       if (!e.shiftKey) return;
+      if (e.code === "KeyC") {
+        e.preventDefault();
+        e.stopPropagation();
+        clearHeldOrders();
+        return;
+      }
       const entry = visible[selectedPos];
       if (!entry) return;
       if (e.code === "KeyR") {
@@ -90,7 +96,7 @@ export default function HeldBillsDialog() {
     };
     window.addEventListener("keydown", h, true);
     return () => window.removeEventListener("keydown", h, true);
-  }, [open, visible, selectedPos, resume, discardHeldOrder]);
+  }, [open, visible, selectedPos, resume, discardHeldOrder, clearHeldOrders]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -190,8 +196,9 @@ export default function HeldBillsDialog() {
               size="sm"
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={clearHeldOrders}
+              title="Clear all held bills (Shift+C)"
             >
-              Clear all
+              Clear all <Kbd>Shift+C</Kbd>
             </Button>
           </div>
         )}
