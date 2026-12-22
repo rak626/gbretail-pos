@@ -100,8 +100,8 @@ export default function HeldBillsDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-4 overflow-hidden p-4 sm:max-w-lg sm:p-5 [&>*]:min-w-0">
+        <DialogHeader className="shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <ReceiptText className="w-4 h-4" />
             Held bills
@@ -128,7 +128,7 @@ export default function HeldBillsDialog() {
             )}
           </div>
         ) : (
-          <div className="grid gap-2 max-h-[50vh] overflow-auto">
+          <div className="grid min-h-0 flex-1 gap-2.5 overflow-y-auto overflow-x-hidden pr-1">
             {visible.map(({ items, idx }, pos) => {
               const total = items.reduce((sum, it) => sum + (it.lineTotal || 0), 0);
               const preview = items
@@ -142,7 +142,7 @@ export default function HeldBillsDialog() {
                   onClick={() => setSelected(pos)}
                   onMouseEnter={() => setSelected(pos)}
                   className={cn(
-                    "rounded-2xl border p-3.5 cursor-pointer transition-all",
+                    "min-w-0 rounded-2xl border p-3.5 cursor-pointer transition-all",
                     pos === selectedPos
                       ? "border-primary/50 bg-primary/[0.05] ring-2 ring-primary/15 shadow-sm"
                       : "border-border/70 bg-card hover:border-primary/30 hover:shadow-sm",
@@ -204,7 +204,7 @@ export default function HeldBillsDialog() {
         )}
 
         {visible.length > 0 && (
-          <div className="flex items-center justify-between pt-1">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
             <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 flex-wrap">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd> select • <Kbd>⇧R</Kbd> resume • <Kbd>⇧D</Kbd> delete • <Kbd>Esc</Kbd> closes
