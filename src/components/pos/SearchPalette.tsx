@@ -57,9 +57,21 @@ export default function SearchPalette() {
     handleKeyDown,
   } = useProductSearch({ onAdd: closeReturnFocus });
 
+  // Refreshed every render so the open handler can sync results from the
+  // query mirrored by the inline hero box (shared cartStore query).
+  const syncFromQueryRef = useRef<() => void>(() => {});
+  syncFromQueryRef.current = () => {
+    const q = searchQuery.trim();
+    if (q.length >= SEARCH_MIN_CHARS && !q.startsWith(" ")) {
+      handleImmediate(q);
+      handleDebouncedSearch(q);
+    }
+  };
+
   useEffect(() => {
     const h = () => {
       setOpen(true);
+      syncFromQueryRef.current();
       // Focus after the dialog mounts.
       setTimeout(() => {
         inputRef.current?.focus();

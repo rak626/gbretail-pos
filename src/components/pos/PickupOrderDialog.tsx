@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { PackageSearch, Loader2, Lock, PhoneCall } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
 import { fetchOrder, fetchOrders } from "@/lib/api";
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Kbd } from "@/components/ui/kbd";
 import type { Order } from "@/types";
 
 const SETTLABLE = ["pending", "confirmed", "packed"];
@@ -35,10 +37,27 @@ function statusBadge(status: string) {
 
 export function PickupOrderButton() {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
+  // Shift+P (billing shortcut) opens the pickup dialog — billing screen only.
+  useEffect(() => {
+    const h = () => {
+      if (pathname === "/") setOpen(true);
+    };
+    window.addEventListener("open-pickup-orders", h);
+    return () => window.removeEventListener("open-pickup-orders", h);
+  }, [pathname]);
+  // Rendered beside the customer card in the billing cart; only relevant there.
+  if (pathname !== "/") return null;
   return (
     <>
-      <Button variant="outline" onClick={() => setOpen(true)} className="w-full h-11 rounded-2xl text-[13px] font-semibold gap-1.5 shrink-0" title="Find an online pickup order by ID or phone">
-        <PackageSearch className="w-4 h-4" /> Pickup order
+      <Button
+        variant="outline"
+        onClick={() => setOpen(true)}
+        className="h-full min-h-11 w-full rounded-2xl gap-1.5 px-2 text-xs font-semibold"
+        title="Find an online pickup order by ID or phone (Shift+P)"
+      >
+        <PackageSearch className="w-4 h-4" /> Pickup
+        <Kbd className="hidden xl:inline-flex ml-0.5">⇧P</Kbd>
       </Button>
       {open && <PickupOrderDialog open={open} onOpenChange={setOpen} />}
     </>
@@ -57,6 +76,10 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   const [error, setError] = useState<string | null>(null);
   const [phoneCheck, setPhoneCheck] = useState("");
   const [loaded, setLoaded] = useState(false);
+  // Whole-card selection in the queue (↑/↓ moves it, Enter opens the card).
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const cardRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const searchRef = useRef<HTMLInputElement | null>(null);
 
   const loadQueue = useCallback(async () => {
     setQueueLoading(true);
@@ -64,6 +87,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     try {
       const res = await fetchOrders({ channel: "online", limit: 50 });
       setQueue((res.orders ?? []).filter((o) => SETTLABLE.includes(String(o.status).toLowerCase())));
+      setSelectedIndex(0);
     } catch (e) {
       setError(errorMessage(e, "Couldn't load pickup queue"));
     } finally {
@@ -78,6 +102,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       setPhoneCheck("");
       setLoaded(false);
       setError(null);
+      setSelectedIndex(0);
       void loadQueue();
     }
   }, [open, loadQueue]);
@@ -140,11 +165,67 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     }
   }
 
+  const selectedPos = queue.length > 0 ? Math.min(selectedIndex, queue.length - 1) : 0;
+
+  // Modal-local shortcuts, capture phase (same pattern as HeldBillsDialog):
+  // "/" focuses search; in the queue, ↑/↓ move the whole-card selection and
+  // focus that card, Enter opens it (Enter in search still runs the lookup).
+  // Inactive in the detail view (phone verify) and never steals Enter from
+  // the search box lookup or non-card buttons (Find / Close).
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      // "/" jumps to the modal search box from anywhere except a text field
+      // being typed in (the search box itself, phone verify). Capture +
+      // stopPropagation keeps any billing-screen "/" handling behind the dialog.
+      if (e.key === "/") {
+        if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.tagName === "SELECT" || target?.isContentEditable) return;
+        e.preventDefault();
+        e.stopPropagation();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+        return;
+      }
+      // ↑/↓/Enter are queue-only — the detail (phone verify) view keeps native keys.
+      if (selected) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Enter") return;
+      if (target?.tagName === "TEXTAREA" || target?.tagName === "SELECT" || target?.isContentEditable) return;
+      if (e.key === "Enter" && target?.tagName === "INPUT") return;
+      if (e.key === "Enter" && target?.tagName === "BUTTON" && !target.hasAttribute("data-pickup-card")) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        const next =
+          e.key === "ArrowDown"
+            ? Math.min(selectedPos + 1, Math.max(0, queue.length - 1))
+            : Math.max(0, selectedPos - 1);
+        setSelectedIndex(next);
+        const el = cardRefs.current[next];
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      const order = queue[selectedPos];
+      if (!order) return;
+      // preventDefault also stops the focused card's native Enter-click double-fire.
+      e.preventDefault();
+      e.stopPropagation();
+      void selectFromQueue(order.id);
+    };
+    window.addEventListener("keydown", h, true);
+    return () => window.removeEventListener("keydown", h, true);
+  }, [open, selected, queue, selectedPos, selectFromQueue]);
+
   const orderPhone = (selected?.customer as unknown as { phone?: string | null } | null)?.phone
     ?? (selected as unknown as { deliveryPhone?: string | null } | null)?.deliveryPhone
     ?? null;
-  const needsVerify = !!orderPhone && orderPhone.replace(/\D/g, "").length >= 4;
-  const verified = !needsVerify || phoneCheck.replace(/\D/g, "") === orderPhone!.replace(/\D/g, "").slice(-4);
+  // A pickup order must carry a customer phone — without one the load is
+  // blocked (the customer has to be identified by phone at the counter).
+  const phoneDigits = (orderPhone ?? "").replace(/\D/g, "");
+  const needsVerify = phoneDigits.length >= 4;
+  const verified = needsVerify && phoneCheck.replace(/\D/g, "") === phoneDigits.slice(-4);
   const cartBlocked = cartCount > 0;
 
   function handleLoad() {
@@ -166,6 +247,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              ref={searchRef}
               placeholder="ORD-20250115-… or 98765…"
               className="h-11 text-sm font-mono"
               autoFocus
@@ -202,7 +284,7 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                 </ul>
               </div>
               <div className="p-4 space-y-3">
-                {needsVerify && (
+                {needsVerify ? (
                   <div className="space-y-1.5">
                     <Label className="text-[13px] flex items-center gap-1.5">
                       <PhoneCall className="w-3.5 h-3.5" /> Ask the customer: phone ending in…?
@@ -220,6 +302,10 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                       </span>
                     </div>
                   </div>
+                ) : (
+                  <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+                    <PhoneCall className="w-3.5 h-3.5 shrink-0" /> Customer phone missing — add the customer's phone number before pickup.
+                  </p>
                 )}
                 {cartBlocked && (
                   <p className="text-[13px] font-medium text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
@@ -240,23 +326,49 @@ function PickupOrderDialog({ open, onOpenChange }: { open: boolean; onOpenChange
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Awaiting pickup</div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Awaiting pickup</span>
+                {queue.length > 0 && <span className="text-[11px] text-muted-foreground">/ search · ↑↓ select · Enter open</span>}
+              </div>
               {queueLoading ? (
                 <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading…</p>
               ) : queue.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No pending pickup orders right now.</p>
               ) : (
-                queue.map((o) => (
-                  <button
-                    key={o.id}
-                    onClick={() => selectFromQueue(o.id)}
-                    className="w-full flex items-center gap-2 rounded-xl border px-3 py-2 text-left hover:border-primary/50 transition-colors"
-                  >
-                    <span className="font-mono text-[13px] font-bold truncate">{o.orderNumber}</span>
-                    {statusBadge(o.status)}
-                    <span className="ml-auto text-sm font-bold tabular-nums shrink-0">{formatINR(o.total)}</span>
-                  </button>
-                ))
+                queue.map((o, i) => {
+                  const phone =
+                    (o.customer as unknown as { phone?: string | null } | null)?.phone ??
+                    (o as unknown as { deliveryPhone?: string | null }).deliveryPhone ??
+                    null;
+                  const last4 = (phone ?? "").replace(/\D/g, "").slice(-4);
+                  return (
+                    <button
+                      key={o.id}
+                      ref={(el) => {
+                        cardRefs.current[i] = el;
+                      }}
+                      data-pickup-card
+                      data-selected={i === selectedPos || undefined}
+                      onMouseEnter={() => setSelectedIndex(i)}
+                      onClick={() => {
+                        setSelectedIndex(i);
+                        void selectFromQueue(o.id);
+                      }}
+                      className={`w-full rounded-xl border px-3.5 py-3 text-left transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+                        i === selectedPos ? "border-primary bg-primary/5 ring-1 ring-primary/40" : "bg-card"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="font-mono text-[13px] font-bold truncate">{o.orderNumber}</span>
+                        {statusBadge(o.status)}
+                        <span className="ml-auto text-sm font-bold tabular-nums shrink-0">{formatINR(o.total)}</span>
+                      </span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {(o.items ?? []).length} items{last4 ? ` · ••••${last4}` : ""}
+                      </span>
+                    </button>
+                  );
+                })
               )}
             </div>
           )}

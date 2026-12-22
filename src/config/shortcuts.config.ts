@@ -8,7 +8,6 @@ export const SHORTCUTS = {
   khata: { key: "KeyL", shift: false, label: "Khata" } as const,
   print: { key: "KeyP", shift: false, label: "Print" } as const,
   searchFocus: { key: "KeyS", shift: true, label: "Search Focus" } as const,
-  clearCart: { key: "KeyC", shift: true, label: "Clear Cart" } as const,
   holdOrder: { key: "KeyH", shift: true, label: "Hold Order" } as const,
   addDiscount: { key: "KeyD", shift: true, label: "Add Discount" } as const,
   addCustomItem: { key: "KeyX", shift: true, label: "Custom Item" } as const,
