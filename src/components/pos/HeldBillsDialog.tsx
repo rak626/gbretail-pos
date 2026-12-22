@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Kbd } from "@/components/ui/kbd";
+import { cn } from "@/lib/utils";
 import { ReceiptText, Trash2, Undo2 } from "lucide-react";
 
 /**
@@ -21,6 +22,9 @@ import { ReceiptText, Trash2, Undo2 } from "lucide-react";
  */
 export default function HeldBillsDialog() {
   const [open, setOpen] = useState(false);
+  // Position within the visible list (ghost entries excluded) that the
+  // keyboard shortcuts act on. Clicking/hovering a card also selects it.
+  const [selected, setSelected] = useState(0);
   const heldOrders = useCartStore((s) => s.heldOrders);
   const cartCount = useCartStore((s) => s.items.length);
   const resumeOrderByIndex = useCartStore((s) => s.resumeOrderByIndex);
@@ -28,7 +32,10 @@ export default function HeldBillsDialog() {
   const clearHeldOrders = useCartStore((s) => s.clearHeldOrders);
 
   useEffect(() => {
-    const h = () => setOpen(true);
+    const h = () => {
+      setSelected(0);
+      setOpen(true);
+    };
     window.addEventListener("open-held-bills", h);
     return () => window.removeEventListener("open-held-bills", h);
   }, []);
@@ -48,6 +55,42 @@ export default function HeldBillsDialog() {
     .map((items, idx) => ({ items, idx }))
     .filter(({ items }) => items.length > 0);
   const ghostCount = heldOrders.length - visible.length;
+  const selectedPos = Math.min(selected, Math.max(0, visible.length - 1));
+
+  // Modal-local shortcuts, capture phase so they win over the global
+  // billing shortcuts (which map Shift+D to discount) while this is open.
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelected((s) => Math.min(s + 1, Math.max(0, visible.length - 1)));
+        return;
+      }
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelected((s) => Math.max(0, s - 1));
+        return;
+      }
+      if (!e.shiftKey) return;
+      const entry = visible[selectedPos];
+      if (!entry) return;
+      if (e.code === "KeyR") {
+        e.preventDefault();
+        e.stopPropagation();
+        resume(entry.idx);
+      } else if (e.code === "KeyD") {
+        e.preventDefault();
+        e.stopPropagation();
+        discardHeldOrder(entry.idx);
+      }
+    };
+    window.addEventListener("keydown", h, true);
+    return () => window.removeEventListener("keydown", h, true);
+  }, [open, visible, selectedPos, resume, discardHeldOrder]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -80,7 +123,7 @@ export default function HeldBillsDialog() {
           </div>
         ) : (
           <div className="grid gap-2 max-h-[50vh] overflow-auto">
-            {visible.map(({ items, idx }) => {
+            {visible.map(({ items, idx }, pos) => {
               const total = items.reduce((sum, it) => sum + (it.lineTotal || 0), 0);
               const preview = items
                 .slice(0, 2)
@@ -89,7 +132,13 @@ export default function HeldBillsDialog() {
               return (
                 <div
                   key={idx}
-                  className="flex items-center gap-2 rounded-xl border bg-card p-2.5"
+                  data-selected={pos === selectedPos || undefined}
+                  onClick={() => setSelected(pos)}
+                  onMouseEnter={() => setSelected(pos)}
+                  className={cn(
+                    "flex items-center gap-2 rounded-xl border bg-card p-2.5 cursor-pointer transition-colors",
+                    pos === selectedPos && "border-primary ring-1 ring-primary/60 bg-primary/5",
+                  )}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
@@ -110,7 +159,7 @@ export default function HeldBillsDialog() {
                     size="sm"
                     className="h-9 shrink-0"
                     onClick={() => resume(idx)}
-                    title="Resume this bill"
+                    title="Resume this bill (Shift+R)"
                   >
                     <Undo2 className="w-3.5 h-3.5" /> Resume
                   </Button>
@@ -120,7 +169,7 @@ export default function HeldBillsDialog() {
                     className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => discardHeldOrder(idx)}
                     aria-label={`Delete held bill ${idx + 1}`}
-                    title="Delete held bill"
+                    title="Delete held bill (Shift+D)"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -132,8 +181,9 @@ export default function HeldBillsDialog() {
 
         {visible.length > 0 && (
           <div className="flex items-center justify-between pt-1">
-            <span className="text-[11px] text-muted-foreground">
-              <Kbd>F4</Kbd> holds current • <Kbd>Esc</Kbd> closes
+            <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 flex-wrap">
+              <Kbd>↑</Kbd>
+              <Kbd>↓</Kbd> select • <Kbd>Shift+R</Kbd> resume • <Kbd>Shift+D</Kbd> delete • <Kbd>Esc</Kbd> closes
             </span>
             <Button
               variant="ghost"
