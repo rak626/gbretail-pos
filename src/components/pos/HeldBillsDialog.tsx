@@ -165,7 +165,7 @@ export default function HeldBillsDialog() {
                     size="sm"
                     className="h-9 shrink-0"
                     onClick={() => resume(idx)}
-                    title="Resume this bill (Shift+R)"
+                    title="Resume this bill (⇧R)"
                   >
                     <Undo2 className="w-3.5 h-3.5" /> Resume
                   </Button>
@@ -175,7 +175,7 @@ export default function HeldBillsDialog() {
                     className="h-9 w-9 shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                     onClick={() => discardHeldOrder(idx)}
                     aria-label={`Delete held bill ${idx + 1}`}
-                    title="Delete held bill (Shift+D)"
+                    title="Delete held bill (⇧D)"
                   >
                     <Trash2 className="w-4 h-4" />
                   </Button>
@@ -189,16 +189,16 @@ export default function HeldBillsDialog() {
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-muted-foreground inline-flex items-center gap-1 flex-wrap">
               <Kbd>↑</Kbd>
-              <Kbd>↓</Kbd> select • <Kbd>Shift+R</Kbd> resume • <Kbd>Shift+D</Kbd> delete • <Kbd>Esc</Kbd> closes
+              <Kbd>↓</Kbd> select • <Kbd>⇧R</Kbd> resume • <Kbd>⇧D</Kbd> delete • <Kbd>Esc</Kbd> closes
             </span>
             <Button
               variant="ghost"
               size="sm"
               className="text-destructive hover:text-destructive hover:bg-destructive/10"
               onClick={clearHeldOrders}
-              title="Clear all held bills (Shift+C)"
+              title="Clear all held bills (⇧C)"
             >
-              Clear all <Kbd>Shift+C</Kbd>
+              Clear all <Kbd>⇧C</Kbd>
             </Button>
           </div>
         )}
