@@ -11,7 +11,6 @@ import CartTable from "@/components/CartTable";
 import PosProductCard from "@/components/pos/PosProductCard";
 import PosPayFooter from "@/components/pos/PosPayFooter";
 import PosShortcutHelp from "@/components/pos/PosShortcutHelp";
-import HeldBillsDialog from "@/components/pos/HeldBillsDialog";
 import { PickupOrderButton } from "@/components/pos/PickupOrderDialog";
 import SearchPalette from "@/components/pos/SearchPalette";
 import LooseItemModal from "@/components/LooseItemModal";
@@ -188,7 +187,6 @@ export default function Home() {
       {paymentModalOpen && <PaymentModal />}
       <AddCustomerDialog />
       <PosShortcutHelp />
-      <HeldBillsDialog />
       <SearchPalette />
     </>
   );

@@ -29,8 +29,8 @@ export default function CustomerSection({ compact, hideScan }: { compact?: boole
 
           {isWalking ? (
             <div className="min-w-0 leading-tight">
-              <div className={compact ? "font-medium text-[13px] leading-none truncate" : "font-medium text-[14px] leading-none truncate"}>Walking customer</div>
-              <div className={compact ? "text-[11px] text-muted-foreground leading-none mt-0.5" : "text-xs text-muted-foreground leading-none mt-0.5"}>No customer selected</div>
+              <div className={compact ? "font-medium text-[13px] leading-none truncate" : "font-medium text-[14px] leading-none truncate"}>Walk-in Customer</div>
+              <div className={compact ? "text-[11px] text-muted-foreground leading-none mt-0.5 flex items-center gap-1" : "text-xs text-muted-foreground leading-none mt-0.5 flex items-center gap-1"}>No Khata due <Kbd className="hidden xl:inline-flex ml-0.5">F3</Kbd></div>
             </div>
           ) : (
             <button
@@ -67,7 +67,7 @@ export default function CustomerSection({ compact, hideScan }: { compact?: boole
               className={compact ? "h-6 w-6 rounded-full shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10" : "h-7 w-7 rounded-full shrink-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"}
               onClick={handleClear}
               aria-label="Clear customer"
-              title="Switch to walking customer"
+              title="Switch to walk-in customer"
             >
               <Trash2 className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
             </Button>

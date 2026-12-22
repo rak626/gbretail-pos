@@ -277,12 +277,20 @@ export default function PaymentModal() {
     return false;
   };
 
+  // Close + clear after a completed sale, then land focus back on scan for
+  // the next bill. The short delay lets the dialog unmount first — Radix's
+  // focus trap would otherwise pull focus back while it is still open.
+  const completeSale = () => {
+    closePaymentModal();
+    clearCart();
+    setTimeout(() => window.dispatchEvent(new CustomEvent("focus-search")), 60);
+  };
+
   const finishSettledSale = (orderNumber: string | undefined, payments?: ReceiptPayment[]) => {
     const orderItems = buildReceiptItems();
     printReceipt(orderItems, grandTotal, discount, currentCustomer?.name, orderNumber, payments);
     recordRecentOnSale();
-    closePaymentModal();
-    clearCart();
+    completeSale();
     setSaving(false);
   };
 
@@ -299,8 +307,7 @@ export default function PaymentModal() {
     if (!saved) return fail();
     if ((saved as any)._queued) {
       setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      closePaymentModal();
-      clearCart();
+      completeSale();
       setSaving(false);
       return;
     }
@@ -308,8 +315,7 @@ export default function PaymentModal() {
     const orderItems = buildReceiptItems();
     printReceipt(orderItems, grandTotal, discount, currentCustomer?.name, orderNumber, derivePayments({ paymentMethod: "cash", total: grandTotal, cashReceived: cashReceivedNum }));
     recordRecentOnSale();
-    closePaymentModal();
-    clearCart();
+    completeSale();
     setSaving(false);
   };
 
@@ -328,8 +334,7 @@ export default function PaymentModal() {
     if (!saved) return fail();
     if ((saved as any)._queued) {
       setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      closePaymentModal();
-      clearCart();
+      completeSale();
       setSaving(false);
       return;
     }
@@ -338,8 +343,7 @@ export default function PaymentModal() {
     setTimeout(() => {
       printReceipt(orderItems, grandTotal, discount, currentCustomer?.name, orderNumber, derivePayments({ paymentMethod: "upi", total: grandTotal, upiId: receiptShop?.upiId }));
       recordRecentOnSale();
-      closePaymentModal();
-      clearCart();
+      completeSale();
       setSaving(false);
     }, 1500);
   };
@@ -364,8 +368,7 @@ export default function PaymentModal() {
     if (!saved) return fail();
     if ((saved as any)._queued) {
       setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      closePaymentModal();
-      clearCart();
+      completeSale();
       setSaving(false);
       return;
     }
@@ -382,8 +385,7 @@ export default function PaymentModal() {
     const orderItems = buildReceiptItems();
     printReceipt(orderItems, grandTotal, discount, name, orderNumber, derivePayments({ paymentMethod: "khata", total: grandTotal, customerName: name }), phone);
     recordRecentOnSale();
-    closePaymentModal();
-    clearCart();
+    completeSale();
     setSaving(false);
   };
 
@@ -400,8 +402,7 @@ export default function PaymentModal() {
       const label = currentCustomer?.name ? `${currentCustomer.name} (Split: Cash ${formatINR(cash)} + UPI ${formatINR(upi)})` : `Split: Cash ${formatINR(cash)} + UPI ${formatINR(upi)}`;
       printReceipt(orderItems, grandTotal, discount, label, settled.orderNumber, derivePayments({ paymentMethod: "split", cashAmount: cash, upiAmount: upi, total: grandTotal, upiId: receiptShop?.upiId }));
       recordRecentOnSale();
-      closePaymentModal();
-      clearCart();
+      completeSale();
       setSaving(false);
       return;
     }
@@ -409,8 +410,7 @@ export default function PaymentModal() {
     if (!saved) return fail();
     if ((saved as any)._queued) {
       setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      closePaymentModal();
-      clearCart();
+      completeSale();
       setSaving(false);
       return;
     }
@@ -419,8 +419,7 @@ export default function PaymentModal() {
     const label = currentCustomer?.name ? `${currentCustomer.name} (Split: Cash ${formatINR(cash)} + UPI ${formatINR(upi)})` : `Split: Cash ${formatINR(cash)} + UPI ${formatINR(upi)}`;
     printReceipt(orderItems, grandTotal, discount, label, orderNumber, derivePayments({ paymentMethod: "split", cashAmount: cash, upiAmount: upi, total: grandTotal, upiId: receiptShop?.upiId }));
     recordRecentOnSale();
-    closePaymentModal();
-    clearCart();
+    completeSale();
     setSaving(false);
   };
 
@@ -451,7 +450,7 @@ export default function PaymentModal() {
 
   return (
     <Dialog open={paymentModalOpen} onOpenChange={(o) => !o && closePaymentModal()}>
-      <DialogContent className="sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="dark sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto bg-neutral-900 text-neutral-50 ring-white/10">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle className="text-[17px]">{pickupOrder ? `Collect pickup payment · ${pickupOrder.orderNumber}` : "Payment"}</DialogTitle>
         </DialogHeader>
@@ -544,7 +543,7 @@ export default function PaymentModal() {
                 {formatINR(cashChange)}
               </span>
             </div>
-            <Button onClick={handleCash} disabled={saving || items.length === 0 || cashInsufficient} title={saving ? "Processing…" : undefined} size="sm" className="w-full h-11 text-sm">
+            <Button onClick={handleCash} disabled={saving || items.length === 0 || cashInsufficient} title={saving ? "Processing…" : undefined} size="sm" className="w-full h-11 text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700">
               <span className="font-bold">{saving ? "Saving…" : offline ? "Queue offline sale" : "Complete Cash Payment"}</span>
               <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">Enter</span>
             </Button>

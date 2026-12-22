@@ -22,7 +22,7 @@ const ROWS: Array<{ label: string; keys: string[] }> = [
   { label: "Open payment", keys: ["F9"] },
   { label: "Discount", keys: ["Shift", "D"] },
   { label: "Custom item", keys: ["Shift", "X"] },
-  { label: "Clear cart", keys: ["Shift", "C"] },
+  { label: "Clear cart", keys: ["F8"] },
   { label: "Focus search", keys: ["Shift", "S"] },
   { label: "Close dropdown / dialog", keys: ["Esc"] },
   { label: "This help", keys: ["?"] },
