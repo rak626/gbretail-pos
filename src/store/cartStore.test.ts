@@ -77,6 +77,25 @@ describe("addItem", () => {
   });
 });
 
+describe("updateQty", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("keeps untouched line identities so memoized rows skip re-rendering", () => {
+    useCartStore.getState().addItem(cartLine());
+    useCartStore.getState().addItem(cartLine({ productId: "p2", name: "Tea" }));
+    const before = useCartStore.getState().items;
+
+    useCartStore.getState().updateQty(0, 5);
+    const after = useCartStore.getState().items;
+
+    expect(after[0]).not.toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+  });
+});
+
 describe("clearCart undo", () => {
   beforeEach(() => {
     useCartStore.getState().clearCart();

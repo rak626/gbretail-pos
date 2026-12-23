@@ -59,7 +59,7 @@ export default function PaymentDialog() {
 
   return (
     <Dialog open={paymentModalOpen} onOpenChange={(o) => !o && closePaymentModal()}>
-      <DialogContent finalFocus={false} className="sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle className="text-[17px]">{pickupOrder ? `Collect pickup payment · ${pickupOrder.orderNumber}` : "Payment"}</DialogTitle>
         </DialogHeader>

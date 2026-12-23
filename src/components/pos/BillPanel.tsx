@@ -6,15 +6,22 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { clearCartWithUndo, removeItemWithUndo } from "@/lib/cartActions";
-import { PackageCheck, PackageOpen, ScanLine, ShoppingBag } from "lucide-react";
+import { PackageCheck, PackageOpen, ScanLine, ShoppingBag, Volume2, VolumeX } from "lucide-react";
 import CustomerSection from "@/components/CustomerSection";
 import { PickupOrderButton } from "@/components/pos/PickupOrderDialog";
 import { BillLine } from "@/components/pos/BillLine";
 import { BillTotals } from "@/components/pos/BillTotals";
 import { PayBar } from "@/components/pos/PayBar";
 
+type BillPanelProps = {
+  /** Index of the line to flash after a scan. */
+  flashIndex?: number | null;
+  scanMuted?: boolean;
+  onToggleScanMuted?: () => void;
+};
+
 /** Bill rail: customer, lines, totals and pay actions in one panel. */
-export default function BillPanel() {
+export default function BillPanel({ flashIndex = null, scanMuted = false, onToggleScanMuted }: BillPanelProps) {
   const items = useCartStore((s) => s.items);
   const updateQty = useCartStore((s) => s.updateQty);
   const openLooseEditModal = useCartStore((s) => s.openLooseEditModal);
@@ -44,19 +51,34 @@ export default function BillPanel() {
             {displayItems.length}
           </Badge>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            clearCartWithUndo();
-            window.dispatchEvent(new CustomEvent("focus-search"));
-          }}
-          disabled={isEmpty}
-          title="Clear bill (F8)"
-          className="h-control-dense gap-1.5 rounded-control px-2 text-meta text-destructive hover:bg-destructive/10 hover:text-destructive"
-        >
-          Clear <Kbd className="hidden xl:inline-flex">F8</Kbd>
-        </Button>
+        <div className="flex items-center gap-0.5">
+          {onToggleScanMuted && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={scanMuted ? "Unmute scan sound" : "Mute scan sound"}
+              aria-pressed={scanMuted}
+              title={scanMuted ? "Unmute scan sound" : "Mute scan sound"}
+              onClick={onToggleScanMuted}
+              className="h-control-dense w-control-dense rounded-control text-muted-foreground"
+            >
+              {scanMuted ? <VolumeX /> : <Volume2 />}
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              clearCartWithUndo();
+              window.dispatchEvent(new CustomEvent("focus-search"));
+            }}
+            disabled={isEmpty}
+            title="Clear bill (F8)"
+            className="h-control-dense gap-1.5 rounded-control px-2 text-meta text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            Clear <Kbd className="hidden xl:inline-flex">F8</Kbd>
+          </Button>
+        </div>
       </div>
 
       {pickupOrder && !isEmpty && (
@@ -91,6 +113,7 @@ export default function BillPanel() {
               onLooseEdit={openLooseEditModal}
               onRemove={removeItemWithUndo}
               readOnly={!!pickupOrder}
+              flash={flashIndex === idx}
             />
           ))
         )}

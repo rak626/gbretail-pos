@@ -91,6 +91,9 @@ export default function ProductGrid({ products, onAdd }: Props) {
       onScroll={handleScroll}
       className="h-full overflow-y-auto overscroll-contain px-3 pb-3"
       data-testid="product-grid"
+      data-total={products.length}
+      data-visible={visible.length}
+      data-columns={columns}
     >
       <div
         className="grid"
