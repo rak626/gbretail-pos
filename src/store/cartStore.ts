@@ -67,6 +67,8 @@ interface CartState {
 
   addItem: (item: CartItem) => void;
   removeItem: (index: number) => void;
+  /** Re-insert a removed line at its original index (Undo toast). */
+  restoreItem: (item: CartItem, index: number) => void;
   updateQty: (index: number, qty: number) => void;
   updateWeight: (index: number, weight: number) => void;
   applyDiscount: (amount: number) => void;
@@ -154,6 +156,13 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           items: state.items.filter((_, i) => i !== index),
         })),
+
+      restoreItem: (item, index) =>
+        set((state) => {
+          const items = [...state.items];
+          items.splice(Math.min(Math.max(index, 0), items.length), 0, item);
+          return { items };
+        }),
 
       updateQty: (index, qty) =>
         set((state) => {

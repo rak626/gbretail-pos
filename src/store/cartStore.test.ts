@@ -96,6 +96,24 @@ describe("clearCart undo", () => {
   });
 });
 
+describe("removeItem undo", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("re-inserts a removed line at its original index", () => {
+    useCartStore.getState().addItem(cartLine({ productId: "a", name: "A" }));
+    useCartStore.getState().addItem(cartLine({ productId: "b", name: "B" }));
+    const removed = useCartStore.getState().items[0]!;
+    useCartStore.getState().removeItem(0);
+    expect(useCartStore.getState().items.map((i) => i.name)).toEqual(["B"]);
+
+    useCartStore.getState().restoreItem(removed, 0);
+    expect(useCartStore.getState().items.map((i) => i.name)).toEqual(["A", "B"]);
+  });
+});
+
 describe("loadPickupOrder", () => {
   beforeEach(() => {
     useCartStore.getState().clearCart();

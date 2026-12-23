@@ -34,12 +34,14 @@ export function formatDateTimeIN(date: string | number | Date): string {
   return `${d.toLocaleDateString("en-IN")} ${d.toLocaleTimeString("en-IN")}`;
 }
 
-/** Loose weight formatting — weight in kg */
+/** Loose weight formatting — kg with at most 3 decimals, grams below 1 kg. */
 export function formatLooseQty(weight?: number | null): string {
   if (!weight || weight <= 0) return "0 g";
-  if (weight >= 1) return `${weight.toFixed(3)} kg`;
-  const g = Math.round(weight * 1000);
-  return `${g} g`;
+  if (weight < 1) {
+    const g = Math.round(weight * 1000);
+    return g >= 1000 ? "1 kg" : `${g} g`;
+  }
+  return `${parseFloat(weight.toFixed(3))} kg`;
 }
 
 /** Quantity label for cart/receipt */
