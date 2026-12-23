@@ -10,7 +10,6 @@ export const SHORTCUTS = {
   addCustomItem: { key: "KeyX", shift: true, label: "Custom Item" } as const,
   upiPayment: { key: "KeyU", shift: true, label: "UPI" } as const,
   khataLookup: { key: "KeyL", shift: true, label: "Khata Lookup" } as const,
-  refresh: { key: "KeyR", shift: true, label: "Refresh" } as const,
 } as const;
 
 export const BLOCKED_KEYS = new Set([

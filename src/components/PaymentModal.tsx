@@ -10,6 +10,7 @@ import { Banknote, BookOpen, QrCode, Wallet, type LucideIcon } from "lucide-reac
 import { createOrder, settleOrder, fetchOrder } from "@/lib/api";
 import { ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/userFacingError";
+import { showToast } from "@/components/toast";
 import { useAuthStore } from "@/store/authStore";
 import { useOnlineStore } from "@/store/onlineStore";
 import { useReceiptShop } from "@/hooks/useReceiptShop";
@@ -283,6 +284,23 @@ export default function PaymentModal() {
     clearCart();
   };
 
+  // Offline path: the sale is queued, so print a draft slip the cashier can
+  // hand over, and tell them it will sync later.
+  const finishQueuedSale = (payments?: ReceiptPayment[], custName?: string) => {
+    printReceipt(buildReceiptItems(), grandTotal, discount, custName ?? currentCustomer?.name, undefined, payments);
+    showToast({
+      title: "Sale queued offline",
+      description: "Draft receipt printed. It will sync when you reconnect.",
+      category: "offline",
+      durationMs: 8_000,
+    });
+    recordRecentOnSale();
+    completeSale();
+    setSaving(false);
+  };
+
+  const isQueued = (result: unknown): boolean => Boolean((result as { _queued?: boolean } | null)?._queued);
+
   const finishSettledSale = (orderNumber: string | undefined, payments?: ReceiptPayment[]) => {
     const orderItems = buildReceiptItems();
     printReceipt(orderItems, grandTotal, discount, currentCustomer?.name, orderNumber, payments);
@@ -302,10 +320,8 @@ export default function PaymentModal() {
     }
     const saved = await saveOrder("cash");
     if (!saved) return fail();
-    if ((saved as any)._queued) {
-      setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      completeSale();
-      setSaving(false);
+    if (isQueued(saved)) {
+      finishQueuedSale(derivePayments({ paymentMethod: "cash", total: grandTotal, cashReceived: cashReceivedNum }));
       return;
     }
     const orderNumber = (saved as unknown as { orderNumber?: string })?.orderNumber;
@@ -329,10 +345,8 @@ export default function PaymentModal() {
     }
     const saved = await saveOrder("upi");
     if (!saved) return fail();
-    if ((saved as any)._queued) {
-      setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      completeSale();
-      setSaving(false);
+    if (isQueued(saved)) {
+      finishQueuedSale(derivePayments({ paymentMethod: "upi", total: grandTotal, upiId: receiptShop?.upiId }));
       return;
     }
     const orderNumber = (saved as unknown as { orderNumber?: string })?.orderNumber;
@@ -363,10 +377,8 @@ export default function PaymentModal() {
     setSaving(true);
     const saved = await saveOrder("khata", { customerName: name, customerPhone: phone, creditDays: cd });
     if (!saved) return fail();
-    if ((saved as any)._queued) {
-      setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      completeSale();
-      setSaving(false);
+    if (isQueued(saved)) {
+      finishQueuedSale(derivePayments({ paymentMethod: "khata", total: grandTotal, customerName: name }), name);
       return;
     }
     const savedCustomer = (saved as unknown as { customer?: { id: string; name: string; phone: string | null; balance: number } })?.customer;
@@ -405,10 +417,8 @@ export default function PaymentModal() {
     }
     const saved = await saveOrder("split", { splitCash: cash, splitUpi: upi });
     if (!saved) return fail();
-    if ((saved as any)._queued) {
-      setSaveError("Queued offline — will sync to the server when you reconnect. Keep this tab open.");
-      completeSale();
-      setSaving(false);
+    if (isQueued(saved)) {
+      finishQueuedSale(derivePayments({ paymentMethod: "split", cashAmount: cash, upiAmount: upi, total: grandTotal, upiId: receiptShop?.upiId }));
       return;
     }
     const orderNumber = (saved as unknown as { orderNumber?: string })?.orderNumber;
@@ -447,7 +457,7 @@ export default function PaymentModal() {
 
   return (
     <Dialog open={paymentModalOpen} onOpenChange={(o) => !o && closePaymentModal()}>
-      <DialogContent finalFocus={false} className="dark sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto bg-neutral-900 text-neutral-50 ring-white/10">
+      <DialogContent finalFocus={false} className="sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle className="text-[17px]">{pickupOrder ? `Collect pickup payment · ${pickupOrder.orderNumber}` : "Payment"}</DialogTitle>
         </DialogHeader>
@@ -502,7 +512,7 @@ export default function PaymentModal() {
                         <span className="hidden max-w-full truncate text-[11px] font-normal opacity-80 sm:block">{method.hint}</span>
                       </span>
                     </span>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${active ? "bg-white/20" : "bg-muted text-muted-foreground"}`}>{method.badge}</span>
+                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${active ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground"}`}>{method.badge}</span>
                   </Button>
                 );
               })}
@@ -663,7 +673,7 @@ export default function PaymentModal() {
             <div className="text-xs text-center text-muted-foreground tabular-nums">
               Cash {formatINR(parseFloat(splitCash) || 0)} + UPI {formatINR(parseFloat(splitUpi) || 0)} = {formatINR((parseFloat(splitCash) || 0) + (parseFloat(splitUpi) || 0))} / {formatINR(grandTotal)}
             </div>
-            <Button onClick={handleSplitBill} disabled={saving || Math.abs((parseFloat(splitCash) || 0) + (parseFloat(splitUpi) || 0) - grandTotal) > 0.01} title={saving ? "Processing…" : undefined} size="sm" className="w-full bg-gradient-to-r from-primary to-blue-600 hover:opacity-90 h-11 text-sm">
+            <Button onClick={handleSplitBill} disabled={saving || Math.abs((parseFloat(splitCash) || 0) + (parseFloat(splitUpi) || 0) - grandTotal) > 0.01} title={saving ? "Processing…" : undefined} size="sm" className="w-full bg-gradient-to-r from-primary to-blue-600 text-white hover:opacity-90 h-11 text-sm">
               {saving ? "Saving…" : offline ? "Queue split offline" : "Pay Split Bill"}
               <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">Enter</span>
             </Button>

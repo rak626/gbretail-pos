@@ -3,6 +3,7 @@
 import { useEffect, useCallback } from "react";
 import { SHORTCUTS, findShortcut, BLOCKED_KEYS } from "@/config/shortcuts.config";
 import { useCartStore } from "@/store/cartStore";
+import { clearCartWithUndo } from "@/lib/cartActions";
 
 export function useKeyboardShortcuts() {
   const handleKeyDown = useCallback(
@@ -51,7 +52,7 @@ export function useKeyboardShortcuts() {
         e.preventDefault();
         const s = useCartStore.getState();
         if (s.items.length === 0) return;
-        s.clearCart();
+        clearCartWithUndo();
         window.dispatchEvent(new CustomEvent("focus-search"));
         return;
       }
@@ -104,9 +105,6 @@ export function useKeyboardShortcuts() {
           // Payment modal lets user pick final method; hint it via event detail.
           window.dispatchEvent(new CustomEvent("open-payment", { detail: shortcut.label }));
           store.openPaymentModal();
-          break;
-        case "Refresh":
-          window.location.reload();
           break;
       }
     },
