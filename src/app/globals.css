@@ -24,12 +24,12 @@
   --surface-panel: var(--card);
   --surface-raised: oklch(0.995 0.008 var(--paper-hue));
   --surface-overlay: var(--popover);
-  --success: oklch(0.6 0.14 150);
-  --success-foreground: oklch(0.982 0.018 155.826);
+  --success: oklch(0.5 0.14 150);
+  --success-foreground: oklch(0.18 0.05 150);
   --warning: oklch(0.76 0.15 75);
   --warning-foreground: oklch(0.32 0.07 75);
   --info: oklch(0.6 0.12 240);
-  --info-foreground: oklch(0.985 0.005 240);
+  --info-foreground: oklch(0.2 0.03 240);
   --background: oklch(0.96 var(--paper-chroma) var(--paper-hue));
   --foreground: oklch(0.22 0.014 70);
   --card: oklch(0.978 0.025 var(--paper-hue));
@@ -40,10 +40,10 @@
   --secondary: oklch(0.925 0.03 var(--paper-hue));
   --secondary-foreground: oklch(0.28 0.014 70);
   --muted: oklch(0.925 0.03 var(--paper-hue));
-  --muted-foreground: oklch(0.52 0.02 70);
+  --muted-foreground: oklch(0.5 0.02 70);
   --accent: oklch(0.925 0.03 var(--paper-hue));
   --accent-foreground: oklch(0.28 0.014 70);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.55 0.245 27.325);
   --border: oklch(0.84 0.033 var(--paper-hue));
   --input: oklch(0.84 0.033 var(--paper-hue));
   --ring: oklch(0.708 0 0);
@@ -204,6 +204,24 @@ kbd {
   min-width: 44px;
 }
 
+/* Brief tint on the bill line that just received a scan. */
+@keyframes bill-line-flash {
+  from {
+    background-color: color-mix(in oklab, var(--primary) 20%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.bill-line-flash {
+  animation: bill-line-flash 600ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bill-line-flash {
+    animation: none;
+  }
+}
+
 /* Modern scrollbars */
 *::-webkit-scrollbar {
   width: 6px;
@@ -280,7 +298,7 @@ kbd {
   --surface-raised: oklch(0.245 0 0);
   --success: oklch(0.7 0.15 150);
   --warning: oklch(0.8 0.14 80);
-  --warning-foreground: oklch(0.25 0.05 80);
+  --warning-foreground: oklch(0.9 0.1 85);
   --info: oklch(0.68 0.12 240);
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);

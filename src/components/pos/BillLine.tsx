@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatINR, formatLooseQty, getPerUnitText } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { CartItem } from "@/types";
 
 interface BillLineProps {
@@ -15,10 +16,23 @@ interface BillLineProps {
   onRemove: (idx: number) => void;
   /** Pickup-settlement mode: snapshot prices, qty/weight/remove locked. */
   readOnly?: boolean;
+  /** Briefly tint the row after a scan/add. */
+  flash?: boolean;
 }
 
-/** One dense bill line: name + total, then rate, stepper and remove. */
-export function BillLine({ item, index, onUpdateQty, onLooseEdit, onRemove, readOnly = false }: BillLineProps) {
+/**
+ * One dense bill line: name + total, then rate, stepper and remove.
+ * Memoized so a qty change re-renders only the affected row.
+ */
+export const BillLine = memo(function BillLine({
+  item,
+  index,
+  onUpdateQty,
+  onLooseEdit,
+  onRemove,
+  readOnly = false,
+  flash = false,
+}: BillLineProps) {
   const isLoose = !!item.is_loose || (!!item.weight && item.weight > 0);
   const isCustom = !!item.isCustom;
   const qty = item.quantity || 0;
@@ -50,7 +64,12 @@ export function BillLine({ item, index, onUpdateQty, onLooseEdit, onRemove, read
   };
 
   return (
-    <div className="flex flex-col gap-1.5 border-b border-border/60 px-3 py-2.5 last:border-b-0 hover:bg-muted/20">
+    <div
+      className={cn(
+        "flex flex-col gap-1.5 border-b border-border/60 px-3 py-2.5 last:border-b-0 hover:bg-muted/20",
+        flash && "bill-line-flash"
+      )}
+    >
       <div className="flex items-start gap-2">
         <span className="min-w-0 flex-1 line-clamp-2 text-body font-semibold leading-tight" title={item.name}>
           {item.name}
@@ -173,4 +192,4 @@ export function BillLine({ item, index, onUpdateQty, onLooseEdit, onRemove, read
       </div>
     </div>
   );
-}
+});

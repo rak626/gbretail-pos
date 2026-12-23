@@ -6,6 +6,15 @@ import { round2, roundBillTotal } from "@/lib/receipt/tax";
 
 export type { CartItem } from "@/types";
 
+/** Last line added, for scan feedback (beep/flash/aria-live). Not persisted. */
+export type LastAdded = {
+  seq: number;
+  index: number;
+  name: string;
+  quantity?: number;
+  weight?: number;
+};
+
 type ClearedSnapshot = {
   items: CartItem[];
   discount: number;
@@ -16,9 +25,12 @@ type ClearedSnapshot = {
 /**
  * Add a line, folding it into an existing line for the same SKU.
  * Loose (weight-priced) and custom lines always stay separate.
+ * Returns the resulting list and the index of the added/merged line.
  */
-function mergeAddedItem(items: CartItem[], item: CartItem): CartItem[] {
-  if (item.isCustom || !item.productId || item.weight != null) return [...items, item];
+function mergeAddedItem(items: CartItem[], item: CartItem): { items: CartItem[]; index: number } {
+  if (item.isCustom || !item.productId || item.weight != null) {
+    return { items: [...items, item], index: items.length };
+  }
   const index = items.findIndex(
     (existing) =>
       !existing.isCustom &&
@@ -27,11 +39,11 @@ function mergeAddedItem(items: CartItem[], item: CartItem): CartItem[] {
       existing.weight == null
   );
   const existing = index === -1 ? undefined : items[index];
-  if (!existing) return [...items, item];
+  if (!existing) return { items: [...items, item], index: items.length };
   const merged = [...items];
   const quantity = (existing.quantity ?? 1) + (item.quantity ?? 1);
   merged[index] = { ...existing, quantity, lineTotal: round2(existing.price * quantity) };
-  return merged;
+  return { items: merged, index };
 }
 
 /** An online pickup order loaded for counter settlement — cart shows its frozen snapshot. */
@@ -64,6 +76,8 @@ interface CartState {
   pickupOrder: PickupOrder | null;
   /** Snapshot of the last cleared bill, for the Undo toast. Not persisted. */
   lastCleared: ClearedSnapshot | null;
+  /** Last line added, for scan feedback. Not persisted. */
+  lastAdded: LastAdded;
 
   addItem: (item: CartItem) => void;
   removeItem: (index: number) => void;
@@ -126,6 +140,7 @@ export const useCartStore = create<CartState>()(
       recentIds: [],
       pickupOrder: null,
       lastCleared: null,
+      lastAdded: { seq: 0, index: -1, name: "" },
 
       addItem: (item) =>
         set((state) => {
@@ -139,8 +154,17 @@ export const useCartStore = create<CartState>()(
               nextFreq = Object.fromEntries(entries.slice(0, PRODUCT.MAX_FREQ_KEYS));
             }
           }
+          const { items, index } = mergeAddedItem(state.items, item);
+          const line = items[index];
           return {
-            items: mergeAddedItem(state.items, item),
+            items,
+            lastAdded: {
+              seq: state.lastAdded.seq + 1,
+              index,
+              name: line?.name ?? item.name,
+              quantity: line?.quantity,
+              weight: line?.weight,
+            },
             productFreq: nextFreq,
             lastCleared: null,
             activeModal: null,

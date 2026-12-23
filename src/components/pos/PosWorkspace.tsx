@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ShoppingBag, X } from "lucide-react";
 import { useCartStore } from "@/store/cartStore";
+import { useScanFeedback } from "@/hooks/useScanFeedback";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatINR } from "@/lib/format";
@@ -23,9 +24,13 @@ export default function PosWorkspace({ counterBlocked }: { counterBlocked: boole
   const calculateGrandTotal = useCartStore((s) => s.calculateGrandTotal);
   const grand = calculateGrandTotal();
   const hasItems = itemCount > 0;
+  const { flashIndex, announcement, muted, toggleMuted } = useScanFeedback();
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
       {/* Tablet toggle (768–1279px) */}
       <div className="hidden shrink-0 items-center gap-1 border-b bg-card px-2 py-1.5 md:flex xl:hidden">
         <Button
@@ -87,7 +92,7 @@ export default function PosWorkspace({ counterBlocked }: { counterBlocked: boole
               <X className="size-4" />
             </Button>
           </div>
-          <BillPanel />
+          <BillPanel flashIndex={flashIndex} scanMuted={muted} onToggleScanMuted={toggleMuted} />
         </section>
       </div>
 
