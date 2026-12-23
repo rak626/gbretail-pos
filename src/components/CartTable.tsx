@@ -9,12 +9,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ShoppingBag, PackageOpen, PackageCheck, ScanLine } from "lucide-react";
 import { CartRow } from "@/components/cart/CartRow";
 import { Kbd } from "@/components/ui/kbd";
+import { clearCartWithUndo } from "@/lib/cartActions";
 
 export default function CartTable() {
   const items = useCartStore((s) => s.items);
   const removeItem = useCartStore((s) => s.removeItem);
   const updateQty = useCartStore((s) => s.updateQty);
-  const clearCart = useCartStore((s) => s.clearCart);
+
   const openLooseEditModal = useCartStore((s) => s.openLooseEditModal);
   const pickupOrder = useCartStore((s) => s.pickupOrder);
   const hydrated = useHasHydrated();
@@ -31,7 +32,7 @@ export default function CartTable() {
           Cart
           <Badge variant="secondary" className="font-bold rounded-full px-2.5 text-[13px]" suppressHydrationWarning>{displayItems.length}</Badge>
         </CardTitle>
-        <Button variant="ghost" size="sm" onClick={() => { clearCart(); window.dispatchEvent(new CustomEvent("focus-search")); }} title="Clear cart (F8)" className="h-9 text-[13px] gap-1.5 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 px-3">
+        <Button variant="ghost" size="sm" onClick={() => { clearCartWithUndo(); window.dispatchEvent(new CustomEvent("focus-search")); }} title="Clear cart (F8)" className="h-9 text-[13px] gap-1.5 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 px-3">
           Clear
           <Kbd className="hidden xl:inline-flex">F8</Kbd>
         </Button>

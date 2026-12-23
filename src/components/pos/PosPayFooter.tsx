@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { computeGst, round2 } from "@/lib/receipt/tax";
@@ -30,6 +30,13 @@ export default function PosPayFooter() {
 
   const [showDisc, setShowDisc] = useState(false);
   const [val, setVal] = useState("");
+
+  // Shift+D dispatches this event; the input autofocuses when it mounts.
+  useEffect(() => {
+    const openDiscount = () => setShowDisc(true);
+    window.addEventListener("focus-discount", openDiscount);
+    return () => window.removeEventListener("focus-discount", openDiscount);
+  }, []);
 
   const grand = calculateGrandTotal();
   const net = round2(Math.max(0, items.reduce((s, i) => s + i.lineTotal, 0) - discount));

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useCartStore } from "./cartStore";
-import type { Order } from "@/types";
+import type { CartItem, Order } from "@/types";
 
 function pickupOrder(): Order {
   return {
@@ -30,6 +30,71 @@ function pickupOrder(): Order {
     ],
   };
 }
+
+function cartLine(overrides: Partial<CartItem> = {}): CartItem {
+  return {
+    productId: "p1",
+    name: "Sugar",
+    price: 40,
+    unit: "pcs",
+    quantity: 1,
+    lineTotal: 40,
+    isCustom: false,
+    ...overrides,
+  };
+}
+
+describe("addItem", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("merges repeated scans of the same SKU into one line", () => {
+    useCartStore.getState().addItem(cartLine());
+    useCartStore.getState().addItem(cartLine());
+
+    const items = useCartStore.getState().items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ quantity: 2, lineTotal: 80 });
+  });
+
+  it("never merges loose lines", () => {
+    useCartStore.getState().addItem(cartLine({ is_loose: true, quantity: 0, weight: 0.5, lineTotal: 20 }));
+    useCartStore.getState().addItem(cartLine({ is_loose: true, quantity: 0, weight: 0.25, lineTotal: 10 }));
+
+    const items = useCartStore.getState().items;
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ weight: 0.5, lineTotal: 20 });
+    expect(items[1]).toMatchObject({ weight: 0.25, lineTotal: 10 });
+  });
+
+  it("never merges custom lines", () => {
+    useCartStore.getState().addItem(cartLine({ productId: undefined, isCustom: true, unit: "job" }));
+    useCartStore.getState().addItem(cartLine({ productId: undefined, isCustom: true, unit: "job" }));
+
+    expect(useCartStore.getState().items).toHaveLength(2);
+  });
+});
+
+describe("clearCart undo", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [], lastCleared: null });
+  });
+
+  it("restores the cleared bill", () => {
+    useCartStore.getState().addItem(cartLine());
+    useCartStore.getState().applyDiscount(5);
+    useCartStore.getState().clearCart();
+    expect(useCartStore.getState().items).toHaveLength(0);
+
+    useCartStore.getState().undoClear();
+    expect(useCartStore.getState().items).toHaveLength(1);
+    expect(useCartStore.getState().discount).toBe(5);
+    expect(useCartStore.getState().lastCleared).toBeNull();
+  });
+});
 
 describe("loadPickupOrder", () => {
   beforeEach(() => {
