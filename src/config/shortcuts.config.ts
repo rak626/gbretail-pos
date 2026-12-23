@@ -1,13 +1,10 @@
 export const SHORTCUTS = {
-  search: { key: "KeyS", shift: false, label: "Search" } as const,
-  searchBarcode: { key: "KeyB", shift: true, label: "Barcode Scan" } as const,
   selectItem: { key: "Enter", shift: false, label: "Select" } as const,
   qtyUp: { key: "Equal", shift: false, label: "Qty +" } as const,
   qtyDown: { key: "Minus", shift: false, label: "Qty -" } as const,
   cash: { key: "KeyK", shift: false, label: "Cash" } as const,
   khata: { key: "KeyL", shift: false, label: "Khata" } as const,
   print: { key: "KeyP", shift: false, label: "Print" } as const,
-  searchFocus: { key: "KeyS", shift: true, label: "Search Focus" } as const,
   holdOrder: { key: "KeyH", shift: true, label: "Hold Order" } as const,
   addDiscount: { key: "KeyD", shift: true, label: "Add Discount" } as const,
   addCustomItem: { key: "KeyX", shift: true, label: "Custom Item" } as const,

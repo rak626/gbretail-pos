@@ -81,8 +81,7 @@ test("cash bill posts shopProductId (no legacy productId) with server-side FEFO 
   await page.getByRole("button", { name: /sign in/i }).click();
   await expect(page).toHaveURL(/\/$/, { timeout: 15_000 });
 
-  // Select a catalog product through the F2 spotlight palette.
-  await page.getByRole("button", { name: /search products/i }).click();
+  // Select a catalog product through the inline billing search.
   await page.getByPlaceholder(/scan barcode or type/i).fill(product.masterProduct.name);
   const option = page.getByRole("option").filter({ hasText: product.masterProduct.name }).first();
   await expect(option).toBeVisible({ timeout: 15_000 });
