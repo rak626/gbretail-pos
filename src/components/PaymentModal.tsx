@@ -277,13 +277,10 @@ export default function PaymentModal() {
     return false;
   };
 
-  // Close + clear after a completed sale, then land focus back on scan for
-  // the next bill. The short delay lets the dialog unmount first — Radix's
-  // focus trap would otherwise pull focus back while it is still open.
+  // Close + clear after a completed sale. Focus is deliberately left alone.
   const completeSale = () => {
     closePaymentModal();
     clearCart();
-    setTimeout(() => window.dispatchEvent(new CustomEvent("focus-search")), 60);
   };
 
   const finishSettledSale = (orderNumber: string | undefined, payments?: ReceiptPayment[]) => {
@@ -450,7 +447,7 @@ export default function PaymentModal() {
 
   return (
     <Dialog open={paymentModalOpen} onOpenChange={(o) => !o && closePaymentModal()}>
-      <DialogContent className="dark sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto bg-neutral-900 text-neutral-50 ring-white/10">
+      <DialogContent finalFocus={false} className="dark sm:max-w-[780px] p-0 gap-0 max-h-[90vh] overflow-y-auto bg-neutral-900 text-neutral-50 ring-white/10">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle className="text-[17px]">{pickupOrder ? `Collect pickup payment · ${pickupOrder.orderNumber}` : "Payment"}</DialogTitle>
         </DialogHeader>
@@ -543,7 +540,7 @@ export default function PaymentModal() {
                 {formatINR(cashChange)}
               </span>
             </div>
-            <Button onClick={handleCash} disabled={saving || items.length === 0 || cashInsufficient} title={saving ? "Processing…" : undefined} size="sm" className="w-full h-11 text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700">
+            <Button onClick={handleCash} disabled={saving || items.length === 0 || cashInsufficient} title={saving ? "Processing…" : undefined} size="sm" className="w-full h-11 text-sm bg-green-700 text-white hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800">
               <span className="font-bold">{saving ? "Saving…" : offline ? "Queue offline sale" : "Complete Cash Payment"}</span>
               <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold">Enter</span>
             </Button>

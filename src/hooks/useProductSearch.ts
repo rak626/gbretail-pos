@@ -10,12 +10,11 @@ import { SEARCH_MIN_CHARS } from "@/components/SearchBox";
 
 /**
  * Shared billing product-search logic (POS only).
- * Used by the inline hero SearchBar AND the F2 spotlight palette —
- * same instant local + debounced API search, exact-barcode fast path,
- * arrow navigation and Enter-to-add in both places.
+ * Backs the inline hero SearchBar: instant local + debounced API search,
+ * exact-barcode fast path, arrow navigation and Enter-to-add.
  */
 export function useProductSearch(opts?: { onAdd?: () => void }) {
-  const { searchQuery, setSearchQuery, openLooseModal, addItem } = useCartStore();
+  const { searchQuery, setSearchQuery, openLooseModal, addItem, recentIds } = useCartStore();
   const catalog = useCatalogStore((s) => s.products);
   const loadCatalog = useCatalogStore((s) => s.loadCatalog);
   useEffect(() => { loadCatalog(); }, [loadCatalog]);
@@ -127,6 +126,22 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
     void doSearchApi(trimmed, local);
   }, [catalog, doSearchApi, results.length]);
 
+  // Empty-input focus: recently billed items first, catalog fill, no scrim.
+  const showSuggestions = useCallback(() => {
+    if (searchQuery.trim()) return;
+    const recent = recentIds
+      .map((id) => catalog.find((p) => p.id === id))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    const pool = [...recent];
+    for (const p of catalog) {
+      if (pool.length >= 8) break;
+      if (!pool.some((r) => r.id === p.id)) pool.push(p);
+    }
+    if (pool.length === 0) return;
+    setResults(pool.slice(0, 8) as unknown as Product[]);
+    setShow(true);
+  }, [catalog, recentIds, searchQuery]);
+
   useEffect(() => {
     return () => {
       if (abortRef.current) abortRef.current.abort();
@@ -152,9 +167,16 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
-      if (e.key === "F2") {
+      // Esc steps down: close the results first, then clear the query.
+      if (e.key === "Escape") {
         e.preventDefault();
-        (e.currentTarget as HTMLInputElement)?.select?.();
+        if (show) {
+          setShow(false);
+          setActiveIndex(-1);
+        } else if (searchQuery) {
+          setSearchQuery("");
+          handleClear();
+        }
         return;
       }
       if (!show || results.length === 0) {
@@ -185,13 +207,9 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
           e.preventDefault();
           add(results[activeIndex]!);
         }
-      } else if (e.key === "Escape") {
-        e.preventDefault();
-        setShow(false);
-        setActiveIndex(-1);
       }
     },
-    [show, results, activeIndex, add, catalog, moveActive]
+    [show, results, activeIndex, add, catalog, moveActive, searchQuery, setSearchQuery, handleClear]
   );
 
   return {
@@ -208,6 +226,7 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
     handleDebouncedSearch,
     handleClear,
     handleFocusSearch,
+    showSuggestions,
     handleKeyDown,
   };
 }

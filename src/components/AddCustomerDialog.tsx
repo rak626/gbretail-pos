@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useCartStore } from "@/store/cartStore";
-import { createCustomer, fetchCustomers } from "@/lib/api";
+import { createCustomer, fetchCustomers, updateCustomer } from "@/lib/api";
 import { errorMessage } from "@/lib/userFacingError";
 import { ErrorMessage } from "@/components/ui/error-message";
 import type { Customer } from "@/db/database";
@@ -11,22 +11,30 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Kbd } from "@/components/ui/kbd";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
-import { Phone, User, Clock3, Loader2, Check } from "lucide-react";
+import { Phone, User, Clock3, Loader2 } from "lucide-react";
 
-function normalizeCustomer(c: Customer) {
+const digits = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "").slice(0, 10);
+
+/** Customer as the bill store keeps it (phone always a string, dates epoch ms). */
+function toBillCustomer(c: Customer) {
+  const createdAt = typeof c.createdAt === "number" ? c.createdAt : new Date(c.createdAt).getTime();
+  const updatedAt = typeof c.updatedAt === "number" ? c.updatedAt : new Date(c.updatedAt).getTime();
   return {
-    ...c,
-    createdAt: typeof c.createdAt === "string" ? new Date(c.createdAt as unknown as string).getTime() : (c.createdAt as number),
-    updatedAt: typeof c.updatedAt === "string" ? new Date(c.updatedAt as unknown as string).getTime() : (c.updatedAt as number),
-  } as unknown as Customer & { createdAt: number; updatedAt: number };
+    id: c.id,
+    name: c.name,
+    phone: c.phone ?? "",
+    balance: c.balance ?? 0,
+    createdAt: Number.isNaN(createdAt) ? Date.now() : createdAt,
+    updatedAt: Number.isNaN(updatedAt) ? Date.now() : updatedAt,
+  };
 }
 
 export default function AddCustomerDialog() {
-  const { addCustomerModalOpen, closeAddCustomerModal, setCurrentCustomer } = useCartStore();
+  const { addCustomerModalOpen, closeAddCustomerModal, setCurrentCustomer, currentCustomer } = useCartStore();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [selected, setSelected] = useState<Customer | null>(null);
   const [suggestions, setSuggestions] = useState<Customer[]>([]);
   const [recent, setRecent] = useState<Customer[]>([]);
   const [showSuggest, setShowSuggest] = useState(false);
@@ -34,31 +42,32 @@ export default function AddCustomerDialog() {
   const [error, setError] = useState("");
   const [activeIdx, setActiveIdx] = useState(-1);
   const nameRef = useRef<HTMLInputElement>(null);
-  const phoneRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Load recent customers when modal opens
+  // Load recent customers when modal opens; prefill from the customer already
+  // on the bill so its phone can be corrected on reopen.
   useEffect(() => {
     if (addCustomerModalOpen) {
+      const current = useCartStore.getState().currentCustomer;
+      setName(current?.name ?? "");
+      setPhone(digits(current?.phone));
       fetchCustomers(undefined, 10)
         .then((list) => setRecent(list as unknown as Customer[]))
         .catch(() => setRecent([]));
-      // focus after open
-      setTimeout(() => nameRef.current?.focus(), 100);
-    } else {
-      setName("");
-      setPhone("");
-      setSelected(null);
-      setSuggestions([]);
-      setShowSuggest(false);
-      setError("");
-      setSaving(false);
-      setActiveIdx(-1);
-      if (abortRef.current) abortRef.current.abort();
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      const focusTimer = setTimeout(() => nameRef.current?.focus(), 100);
+      return () => clearTimeout(focusTimer);
     }
+    setName("");
+    setPhone("");
+    setSuggestions([]);
+    setShowSuggest(false);
+    setError("");
+    setSaving(false);
+    setActiveIdx(-1);
+    if (abortRef.current) abortRef.current.abort();
+    if (debounceRef.current) clearTimeout(debounceRef.current);
   }, [addCustomerModalOpen]);
 
   const doSearch = useCallback(async (query: string) => {
@@ -104,38 +113,31 @@ export default function AddCustomerDialog() {
 
   const handleNameChange = (v: string) => {
     setName(v);
-    setSelected(null);
     setError("");
     scheduleSearch(v);
-    // if user clears name, also clear selection
+    // Clearing the name starts a fresh form (drops the prefilled phone too).
     if (!v.trim()) {
+      setPhone("");
       if (recent.length > 0) setShowSuggest(true);
     }
   };
 
   const handlePhoneChange = (v: string) => {
-    const digits = v.replace(/\D/g, "").slice(0, 10);
-    setPhone(digits);
-    setSelected(null);
+    const next = digits(v);
+    setPhone(next);
     setError("");
-    scheduleSearch(digits);
+    scheduleSearch(next);
   };
 
   const handleSelect = (c: Customer) => {
-    setSelected(c);
-    setName(c.name);
-    setPhone(c.phone ? c.phone.replace(/\D/g, "").slice(0, 10) : "");
-    setSuggestions([]);
-    setShowSuggest(false);
-    setError("");
-    // focus phone for quick edit if needed
-    setTimeout(() => phoneRef.current?.focus(), 50);
+    setCurrentCustomer(toBillCustomer(c));
+    closeAddCustomerModal();
   };
 
   const handleSave = async () => {
     setError("");
     const trimmedName = name.trim();
-    const trimmedPhone = phone.trim().replace(/\D/g, "").slice(0, 10);
+    const trimmedPhone = digits(phone);
 
     if (!trimmedName) {
       setError("Customer name is required");
@@ -146,38 +148,40 @@ export default function AddCustomerDialog() {
       return;
     }
 
-    // If a suggestion was selected, just use it (no create)
-    if (selected) {
-      const sameName = selected.name.trim().toLowerCase() === trimmedName.toLowerCase();
-      const samePhone = (selected.phone ?? "").replace(/\D/g, "") === trimmedPhone;
-      // if user didn't edit after selection, reuse directly
-      if (sameName && samePhone) {
-        setSaving(true);
-        // small delay to show loader per spec
-        await new Promise((r) => setTimeout(r, 300));
-        setCurrentCustomer(normalizeCustomer(selected) as any);
-        setSaving(false);
+    // Same name as the customer on the bill → edit that customer's phone.
+    // A different name is treated as a new customer (never overwrite).
+    if (currentCustomer && currentCustomer.name.trim().toLowerCase() === trimmedName.toLowerCase()) {
+      if (digits(currentCustomer.phone) === trimmedPhone) {
         closeAddCustomerModal();
         return;
       }
-      // if edited after selection, treat as new (fall through)
+      setSaving(true);
+      try {
+        const updated = await updateCustomer(currentCustomer.id, { phone: trimmedPhone || null });
+        setCurrentCustomer(toBillCustomer(updated));
+        closeAddCustomerModal();
+      } catch (e) {
+        setError(errorMessage(e, "Failed to update customer"));
+      } finally {
+        setSaving(false);
+      }
+      return;
     }
 
     setSaving(true);
     try {
-      // Check if exact phone exists among suggestions/recent to avoid duplicate create
-      // If phone provided and matches an existing customer's phone, select that
+      // Exact name+phone already exists → select it instead of creating a duplicate.
       if (trimmedPhone) {
         const pool = [...suggestions, ...recent];
-        const phoneMatch = pool.find((c) => (c.phone ?? "").replace(/\D/g, "") === trimmedPhone);
+        const phoneMatch = pool.find((c) => digits(c.phone) === trimmedPhone);
         if (phoneMatch && phoneMatch.name.trim().toLowerCase() === trimmedName.toLowerCase()) {
-          setCurrentCustomer(normalizeCustomer(phoneMatch) as any);
+          setCurrentCustomer(toBillCustomer(phoneMatch));
           closeAddCustomerModal();
           return;
         }
       }
-      const customer = (await createCustomer({ name: trimmedName, phone: trimmedPhone || undefined })) as Customer;
-      setCurrentCustomer(normalizeCustomer(customer) as any);
+      const customer = await createCustomer({ name: trimmedName, phone: trimmedPhone || undefined });
+      setCurrentCustomer(toBillCustomer(customer));
       closeAddCustomerModal();
     } catch (e) {
       setError(errorMessage(e, "Failed to save customer"));
@@ -211,6 +215,7 @@ export default function AddCustomerDialog() {
 
   const displayList = suggestions.length > 0 ? suggestions : (!name.trim() && !phone.trim() && recent.length > 0 ? recent.slice(0, 5) : []);
   const isRecentMode = suggestions.length === 0 && !name.trim() && !phone.trim() && recent.length > 0;
+  const editingExisting = !!currentCustomer && currentCustomer.name.trim().toLowerCase() === name.trim().toLowerCase();
 
   // Keyboard nav (mirrors POS SearchBar): arrows cycle, Enter selects highlighted.
   useEffect(() => {
@@ -230,44 +235,72 @@ export default function AddCustomerDialog() {
     });
   };
 
-  const handleSuggestKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    const open = showSuggest && displayList.length > 0;
-    if (e.key === "ArrowDown" && open) {
-      e.preventDefault();
-      moveActive(1);
-      return;
-    }
-    if (e.key === "ArrowUp" && open) {
-      e.preventDefault();
-      moveActive(-1);
-      return;
-    }
-    if (e.key === "Enter") {
-      // Dropdown open → select highlighted suggestion (never create-new here).
-      if (open && activeIdx >= 0 && activeIdx < displayList.length) {
+  // Modal-local shortcuts, capture phase so they win over the billing screen
+  // (same pattern as HeldBillsDialog): ↑/↓ browse, Enter picks or saves,
+  // Esc closes the dropdown first, F3 toggles the dialog.
+  useEffect(() => {
+    if (!addCustomerModalOpen) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+
+      if (e.key === "F3") {
         e.preventDefault();
+        e.stopPropagation();
+        if (!saving) closeAddCustomerModal();
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (!showSuggest) return; // let the dialog close itself
+        e.preventDefault();
+        e.stopPropagation();
+        setShowSuggest(false);
+        setActiveIdx(-1);
+        return;
+      }
+
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        if (tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) return;
+        if (displayList.length === 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!showSuggest) {
+          setShowSuggest(true);
+          setActiveIdx(0);
+          return;
+        }
+        moveActive(e.key === "ArrowDown" ? 1 : -1);
+        return;
+      }
+
+      if (e.key !== "Enter") return;
+      // Cancel / Save keep their native Enter activation.
+      if (tag === "BUTTON") return;
+      if (tag === "TEXTAREA" || target?.isContentEditable) return;
+      if (showSuggest && activeIdx >= 0 && activeIdx < displayList.length) {
+        e.preventDefault();
+        e.stopPropagation();
         handleSelect(displayList[activeIdx]!);
         return;
       }
       if (name.trim() && !saving) {
         e.preventDefault();
+        e.stopPropagation();
         void handleSave();
       }
-      return;
-    }
-    if (e.key === "Escape" && open) {
-      e.preventDefault();
-      setShowSuggest(false);
-      setActiveIdx(-1);
-    }
-  };
+    };
+    window.addEventListener("keydown", h, true);
+    return () => window.removeEventListener("keydown", h, true);
+  }, [addCustomerModalOpen, saving, showSuggest, displayList, activeIdx, name, closeAddCustomerModal, handleSelect, handleSave, moveActive]);
 
   return (
     <Dialog open={addCustomerModalOpen} onOpenChange={(o) => !o && !saving && closeAddCustomerModal()}>
       <DialogContent className="sm:max-w-[560px] p-0 gap-0 overflow-hidden">
         <DialogHeader className="p-6 pb-4">
           <DialogTitle className="text-[16px] flex items-center gap-2">
-            <User className="w-4 h-4 text-primary" /> {selected ? "Customer Selected" : "Select Customer"}
+            <User className="w-4 h-4 text-primary" /> Select Customer
           </DialogTitle>
         </DialogHeader>
 
@@ -284,7 +317,6 @@ export default function AddCustomerDialog() {
                 value={name}
                 onChange={(e) => handleNameChange(e.target.value)}
                 onFocus={handleFocusName}
-                onKeyDown={handleSuggestKeyDown}
                 placeholder="e.g., Ramesh Kumar"
                 className="h-11 text-[15px] pr-8"
                 autoComplete="off"
@@ -294,19 +326,12 @@ export default function AddCustomerDialog() {
                 aria-activedescendant={activeIdx >= 0 ? `customer-opt-${activeIdx}` : undefined}
                 aria-controls="customer-suggest-list"
               />
-              {selected && (
-                <span className="absolute right-2 top-1/2 -translate-y-1/2">
-                  <Badge variant="secondary" className="h-5 px-1.5 text-[10px] gap-1">
-                    <Check className="w-3 h-3" /> Selected
-                  </Badge>
-                </span>
-              )}
             </div>
 
             {/* Suggestions dropdown */}
             {showSuggest && (
               <div className="rounded-lg border bg-card shadow-md overflow-hidden">
-                <Command shouldFilter={false} className="rounded-lg">
+                <Command shouldFilter={false} value={displayList[activeIdx]?.id ?? ""} className="rounded-lg">
                   <CommandList ref={listRef} id="customer-suggest-list" role="listbox" aria-label="Customer suggestions">
                     {displayList.length > 0 ? (
                       <>
@@ -325,14 +350,11 @@ export default function AddCustomerDialog() {
                               data-index={idx}
                               onSelect={() => handleSelect(c)}
                               onMouseMove={() => setActiveIdx(idx)}
-                              data-selected={activeIdx === idx ? "true" : undefined}
-                              aria-selected={activeIdx === idx}
-                              className={`flex items-center justify-between gap-2 py-2.5 aria-selected:bg-accent cursor-pointer ${activeIdx === idx ? "bg-accent text-accent-foreground" : ""}`}
+                              className="flex items-center justify-between gap-2 py-2.5 cursor-pointer"
                             >
                               <div className="min-w-0">
-                                <div className="text-sm font-medium truncate flex items-center gap-1.5">
+                                <div className="text-sm font-medium truncate">
                                   {c.name}
-                                  {selected?.id === c.id && <Check className="w-3 h-3 text-primary" />}
                                 </div>
                                 {c.phone ? (
                                   <div className="text-xs text-muted-foreground flex items-center gap-1">
@@ -374,12 +396,10 @@ export default function AddCustomerDialog() {
               Phone
             </Label>
             <Input
-              ref={phoneRef}
               id="customer-phone"
               value={phone}
               onChange={(e) => handlePhoneChange(e.target.value)}
               onFocus={handleFocusPhone}
-              onKeyDown={handleSuggestKeyDown}
               placeholder="10-digit mobile number"
               inputMode="numeric"
               className="h-11 text-[15px] font-mono"
@@ -388,35 +408,14 @@ export default function AddCustomerDialog() {
             />
           </div>
 
-          {/* Selected preview */}
-          {selected && (
-            <div className="rounded-lg bg-primary/5 border border-primary/15 p-2.5 flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-primary/10 border flex items-center justify-center text-primary shrink-0">
-                <User className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold truncate">{selected.name}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-2">
-                  {selected.phone ? (
-                    <span className="flex items-center gap-1">
-                      <Phone className="w-3 h-3" /> {selected.phone}
-                    </span>
-                  ) : (
-                    <span>No phone</span>
-                  )}
-                  {selected.balance > 0 && <span className="text-destructive font-medium">• Due ₹{selected.balance.toFixed(0)}</span>}
-                </div>
-              </div>
-              <Badge variant="secondary" className="text-[11px]">
-                Existing
-              </Badge>
-            </div>
-          )}
-
           <ErrorMessage message={error} />
         </div>
 
         <DialogFooter className="p-5 sm:justify-end gap-3 border-t bg-muted/20">
+          <span className="mr-auto hidden sm:inline-flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">
+            <Kbd>↑</Kbd>
+            <Kbd>↓</Kbd> select • <Kbd>Enter</Kbd> save • <Kbd>Esc</Kbd> close • <Kbd>F3</Kbd> toggle
+          </span>
           <Button variant="outline" onClick={closeAddCustomerModal} disabled={saving} className="h-11 px-6 min-w-[110px] text-sm">
             Cancel
           </Button>
@@ -425,8 +424,8 @@ export default function AddCustomerDialog() {
               <>
                 <Loader2 className="w-4 h-4 animate-spin" /> Saving...
               </>
-            ) : selected ? (
-              "Select Customer"
+            ) : editingExisting ? (
+              "Update"
             ) : (
               "Save & Select"
             )}

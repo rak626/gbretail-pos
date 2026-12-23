@@ -15,14 +15,13 @@ export function useKeyboardShortcuts() {
       if (useCartStore.getState().paymentModalOpen) return;
 
       // F-keys work everywhere (even inside search) — this is what the POS UI advertises.
-      // F2 = product search spotlight, F3 = select customer, F4 = hold,
+      // F2 = focus product search, F3 = select customer, F4 = hold,
       // Shift+P = pickup orders (F5 deliberately unused — it's browser refresh),
       // F8 = clear, F9 = pay, ? = shortcut help.
-      // NOTE: billing-only — this hook mounts solely in (pos)/page, so F2 opens
-      // the billing palette and never touches admin/inventory search boxes.
+      // NOTE: billing-only — this hook mounts solely in (pos)/page.
       if (e.key === "F2") {
         e.preventDefault();
-        window.dispatchEvent(new CustomEvent("open-search-palette"));
+        window.dispatchEvent(new CustomEvent("focus-search"));
         return;
       }
       if (e.key === "F3") {
@@ -83,12 +82,6 @@ export function useKeyboardShortcuts() {
       // Use fresh state on every keypress — no stale closure over store.
       const store = useCartStore.getState();
       switch (shortcut.label) {
-        case "Search Focus":
-          window.dispatchEvent(new CustomEvent("focus-search"));
-          break;
-        case "Barcode Scan":
-          window.dispatchEvent(new CustomEvent("focus-barcode"));
-          break;
         case "Hold Order":
           if (store.items.length === 0 && store.heldOrders.length > 0) {
             window.dispatchEvent(new CustomEvent("open-held-bills"));

@@ -15,7 +15,7 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
  * Open via `?` key, keyboard icon in PosTopStrip, or `open-shortcut-help` event.
  */
 const ROWS: Array<{ label: string; keys: string[] }> = [
-  { label: "Product search (spotlight)", keys: ["F2"] },
+  { label: "Focus search / scan", keys: ["F2"] },
   { label: "Select customer", keys: ["F3"] },
   { label: "Navigate results + add", keys: ["↑", "↓", "Enter"] },
   { label: "Hold current order", keys: ["F4"] },
@@ -24,7 +24,6 @@ const ROWS: Array<{ label: string; keys: string[] }> = [
   { label: "Discount", keys: ["Shift", "D"] },
   { label: "Custom item", keys: ["Shift", "X"] },
   { label: "Clear cart", keys: ["F8"] },
-  { label: "Focus search", keys: ["Shift", "S"] },
   { label: "Close dropdown / dialog", keys: ["Esc"] },
   { label: "This help", keys: ["?"] },
 ];

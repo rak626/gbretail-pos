@@ -28,6 +28,8 @@ type SearchBoxProps = {
   onSearch: (query: string) => void;
   onClear?: () => void;
   onFocusSearch?: (query: string) => void;
+  /** Called when the input receives focus while empty (e.g. to show recents). */
+  onEmptyFocus?: () => void;
   debounceMs?: number;
   /** Minimum trimmed characters before searching (default SEARCH_MIN_CHARS). */
   minChars?: number;
@@ -40,6 +42,8 @@ type SearchBoxProps = {
   autoFocus?: boolean;
   variant?: "card" | "plain";
   size?: "default" | "hero";
+  /** Lifts the hero box while its results dropdown is open. */
+  elevated?: boolean;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 };
 
@@ -52,6 +56,7 @@ export default function SearchBox({
   onSearch,
   onClear,
   onFocusSearch,
+  onEmptyFocus,
   debounceMs = 300,
   minChars = SEARCH_MIN_CHARS,
   loading = false,
@@ -61,6 +66,7 @@ export default function SearchBox({
   autoFocus,
   variant = "card",
   size = "default",
+  elevated = false,
   onKeyDown,
 }: SearchBoxProps) {
   const [internalValue, setInternalValue] = useState(defaultValue);
@@ -73,6 +79,9 @@ export default function SearchBox({
   // F2 pulse — visible "scan ready" feedback for the counter guy.
   const [pulse, setPulse] = useState(false);
   const pulseTimer = useRef<NodeJS.Timeout | null>(null);
+  // Hero box pop animation (Web Animations API) so every F2 press re-triggers.
+  const heroRef = useRef<HTMLDivElement>(null);
+  const popAnim = useRef<Animation | null>(null);
 
   // focus-search shortcut same as product search
   // F2 / scanner guns dispatch focus-search or focus-barcode — both land here.
@@ -84,6 +93,22 @@ export default function SearchBox({
       if (pulseTimer.current) clearTimeout(pulseTimer.current);
       setPulse(true);
       pulseTimer.current = setTimeout(() => setPulse(false), 450);
+
+      // Grow the box on every press; cancel the previous run so mashing F2
+      // restarts the pop instead of being ignored mid-animation.
+      const el = heroRef.current;
+      if (!el || typeof el.animate !== "function") return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      popAnim.current?.cancel();
+      popAnim.current = el.animate(
+        [
+          { transform: "scale(1)" },
+          { transform: "scale(1.05)", offset: 0.35 },
+          { transform: "scale(1.02)", offset: 0.7 },
+          { transform: "scale(1)" },
+        ],
+        { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
     };
     window.addEventListener("focus-search", h);
     window.addEventListener("focus-barcode", h);
@@ -91,6 +116,7 @@ export default function SearchBox({
       window.removeEventListener("focus-search", h);
       window.removeEventListener("focus-barcode", h);
       if (pulseTimer.current) clearTimeout(pulseTimer.current);
+      popAnim.current?.cancel();
     };
   }, [ref]);
 
@@ -164,7 +190,11 @@ export default function SearchBox({
   const handleFocus = () => {
     if (value.startsWith(" ")) return;
     const trimmed = value.trim();
-    if (!trimmed || trimmed.length < minChars) return;
+    if (!trimmed) {
+      onEmptyFocus?.();
+      return;
+    }
+    if (trimmed.length < minChars) return;
     if (onFocusSearch) {
       onFocusSearch(trimmed);
     } else {
@@ -240,10 +270,13 @@ export default function SearchBox({
   if (size === "hero") {
     return (
       <div
+        ref={heroRef}
         className={`w-full rounded-2xl border bg-card shadow-sm ring-1 transition-all duration-200 motion-safe:transition-all ${
           pulse
-            ? "motion-safe:scale-[1.015] ring-2 ring-primary/50 shadow-md"
-            : "ring-primary/10 focus-within:ring-2 focus-within:ring-primary/40 focus-within:shadow-md"
+            ? "ring-2 ring-primary/50 shadow-md"
+            : elevated
+              ? "ring-2 ring-primary/20 shadow-2xl"
+              : "ring-primary/10 focus-within:ring-2 focus-within:ring-primary/40 focus-within:shadow-md"
         }`}
       >
         <div className="px-3 py-2 flex flex-row items-center gap-2.5">{content}</div>
