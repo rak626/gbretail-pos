@@ -9,7 +9,7 @@ import BillPanel from "@/components/pos/BillPanel";
 import PosShortcutHelp from "@/components/pos/PosShortcutHelp";
 import LooseItemModal from "@/components/LooseItemModal";
 import CustomItemModal from "@/components/CustomItemModal";
-import PaymentModal from "@/components/PaymentModal";
+import PaymentDialog from "@/components/payment/PaymentDialog";
 import AddCustomerDialog from "@/components/AddCustomerDialog";
 
 export default function Home() {
@@ -50,7 +50,7 @@ export default function Home() {
 
       {looseItemModalOpen && <LooseItemModal />}
       {customItemModalOpen && <CustomItemModal />}
-      {paymentModalOpen && <PaymentModal />}
+      {paymentModalOpen && <PaymentDialog />}
       <AddCustomerDialog />
       <PosShortcutHelp />
     </>
