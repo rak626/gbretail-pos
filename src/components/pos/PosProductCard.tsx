@@ -1,9 +1,9 @@
 "use client";
 
-import { Card, CardContent } from "@/components/ui/card";
 import { formatINR } from "@/lib/format";
 import { isLowStock, isOutOfStock } from "@/lib/stock";
 import { cn } from "@/lib/utils";
+import { Kbd } from "@/components/ui/kbd";
 import type { Product } from "@/types";
 import { Plus } from "lucide-react";
 
@@ -25,53 +25,69 @@ function dotFor(category?: string | null) {
 type Props = {
   product: Product;
   onAdd: (p: Product) => void;
+  /** 1–9 hint for the quick-add keys, shown on the first nine visible tiles. */
+  quickKey?: number;
 };
 
 /**
  * Fatigue-free product tile: big tap target, scannable price,
  * category dot + stock dot, full-card tap adds to cart.
+ * A real <button> so Enter/Space and screen readers work for free.
  */
-export default function PosProductCard({ product: p, onAdd }: Props) {
-  const out = isOutOfStock(p as Product);
-  const low = !out && isLowStock(p as Product);
-  const price = (p as any).price || (p as any).rate_per_kg || 0;
+export default function PosProductCard({ product: p, onAdd, quickKey }: Props) {
+  const out = isOutOfStock(p);
+  const low = !out && isLowStock(p);
+  const price = p.price || p.rate_per_kg || 0;
+  const label = `${p.name}, ${formatINR(price)}${p.is_loose ? " per kg" : ""}${out ? ", out of stock" : ""}`;
 
   return (
-    <Card
+    <button
+      type="button"
+      onClick={() => onAdd(p)}
+      disabled={out}
+      aria-label={label}
+      aria-keyshortcuts={quickKey ? String(quickKey) : undefined}
       className={cn(
-        "py-0 cursor-pointer transition-all hover:border-primary/40 hover:-translate-y-px active:translate-y-0 active:scale-[0.98] rounded-2xl",
-        out && "opacity-60 pointer-events-none"
+        "group flex h-full w-full flex-col justify-between gap-2 rounded-2xl border bg-card p-3.5 text-left text-card-foreground shadow-xs transition-all",
+        "hover:border-primary/40 hover:-translate-y-px active:translate-y-0 active:scale-[0.98]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        out ? "cursor-not-allowed opacity-60" : "cursor-pointer"
       )}
-      onClick={() => !out && onAdd(p)}
-      aria-disabled={out}
     >
-      <CardContent className="p-3.5 min-h-[102px] flex flex-col justify-between gap-2">
-        <div className="flex items-start gap-2 min-w-0">
-          <span className={cn("mt-1.5 w-2 h-2 rounded-full shrink-0", dotFor(p.category))} />
-          <div className="text-[15px] font-semibold leading-snug line-clamp-2 flex-1 min-h-[40px]">{p.name}</div>
-          <span className="w-10 h-10 rounded-full bg-primary/10 border border-primary/20 text-primary flex items-center justify-center shrink-0">
-            <Plus className="w-5 h-5" />
+      <div className="flex min-w-0 items-start gap-2">
+        <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", dotFor(p.category))} />
+        <div className="min-h-[40px] flex-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.name}</div>
+        {quickKey != null && (
+          <Kbd className="mt-0.5 shrink-0" aria-hidden>
+            {quickKey}
+          </Kbd>
+        )}
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
+          <Plus className="h-5 w-5" />
+        </span>
+      </div>
+      <div className="flex items-center gap-2 pl-4">
+        <span className="text-[18px] font-extrabold tabular-nums tracking-tight">{formatINR(price)}</span>
+        {p.is_loose && <span className="text-[12px] font-semibold text-muted-foreground">/kg</span>}
+        {out && (
+          <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-destructive">
+            <span className="h-1.5 w-1.5 rounded-full bg-destructive" /> Out
+            {typeof p.stockQuantity === "number" ? ` • ${p.stockQuantity}` : ""}
           </span>
-        </div>
-        <div className="flex items-center gap-2 pl-4">
-          <span className="text-[18px] font-extrabold tabular-nums tracking-tight">{formatINR(price)}</span>
-          {p.is_loose && <span className="text-[12px] text-muted-foreground font-semibold">/kg</span>}
-          {out && (
-            <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-destructive">
-              <span className="w-1.5 h-1.5 rounded-full bg-destructive" /> Out{typeof p.stockQuantity === "number" ? ` • ${p.stockQuantity}` : ""}
-            </span>
-          )}
-          {low && (
-            <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-amber-600">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" /> Low{typeof p.stockQuantity === "number" ? ` • ${p.stockQuantity} left` : ""}
-            </span>
-          )}
-          {!out && !low && typeof p.stockQuantity === "number" && (
-            <span className="ml-auto text-[11px] font-medium text-muted-foreground tabular-nums">{p.stockQuantity} left</span>
-          )}
-          {!out && !low && p.stockQuantity == null && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary" />}
-        </div>
-      </CardContent>
-    </Card>
+        )}
+        {low && (
+          <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-amber-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Low
+            {typeof p.stockQuantity === "number" ? ` • ${p.stockQuantity} left` : ""}
+          </span>
+        )}
+        {!out && !low && typeof p.stockQuantity === "number" && (
+          <span className="ml-auto text-[11px] font-medium tabular-nums text-muted-foreground">
+            {p.stockQuantity} left
+          </span>
+        )}
+        {!out && !low && p.stockQuantity == null && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
+      </div>
+    </button>
   );
 }
