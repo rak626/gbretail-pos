@@ -4,8 +4,7 @@ import { useEffect } from "react";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { initializeOfflineDetection, useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
-import ProductWorkspace from "@/components/pos/ProductWorkspace";
-import BillPanel from "@/components/pos/BillPanel";
+import PosWorkspace from "@/components/pos/PosWorkspace";
 import PosShortcutHelp from "@/components/pos/PosShortcutHelp";
 import LooseItemModal from "@/components/LooseItemModal";
 import CustomItemModal from "@/components/CustomItemModal";
@@ -35,18 +34,7 @@ export default function Home() {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="grid min-h-0 flex-1 grid-cols-12 gap-0">
-          {/* Left: search + full catalog workspace */}
-          <div className="col-span-12 flex min-h-0 flex-col overflow-hidden bg-muted/40 p-3 lg:col-span-8 lg:border-r">
-            <ProductWorkspace counterBlocked={counterBlocked} />
-          </div>
-          {/* Right: bill rail */}
-          <div className="col-span-12 flex min-h-0 flex-col overflow-hidden border-t bg-muted/20 p-3 lg:col-span-4 lg:border-t-0">
-            <BillPanel />
-          </div>
-        </div>
-      </div>
+      <PosWorkspace counterBlocked={counterBlocked} />
 
       {looseItemModalOpen && <LooseItemModal />}
       {customItemModalOpen && <CustomItemModal />}
