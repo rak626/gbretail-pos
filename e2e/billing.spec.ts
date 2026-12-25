@@ -86,7 +86,8 @@ test("cash bill posts shopProductId (no legacy productId) with server-side FEFO 
   const option = page.getByRole("option").filter({ hasText: product.masterProduct.name }).first();
   await expect(option).toBeVisible({ timeout: 15_000 });
   await option.click();
-  await expect(page.locator('button[title="Pay (F9)"]')).toContainText("Pay ₹");
+  await expect(page.getByText("Grand total")).toBeVisible();
+  await expect(page.locator('button[title="Pay (F9)"]')).toContainText("Pay");
 
   // Pay cash, then inspect the request the browser actually sent.
   await page.locator('button[title="Pay (F9)"]').click();

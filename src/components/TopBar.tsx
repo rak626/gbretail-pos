@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { usePathname } from "next/navigation";
 import { useBarcodeScanner } from "@/hooks/useBarcodeScanner";
 import { useSidebarStore } from "@/store/sidebarStore";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import CounterPicker from "@/components/CounterPicker";
 import ShopBadge from "@/components/ShopBadge";
 import StockAlertBell from "@/components/StockAlertBell";
 import HeldPill from "@/components/pos/HeldPill";
+import ScanSoundToggle from "@/components/pos/ScanSoundToggle";
 
 export default function TopBar() {
   const [time, setTime] = useState("");
@@ -25,6 +27,8 @@ export default function TopBar() {
   const startOnline = useOnlineStore((s) => s.start);
   const stopOnline = useOnlineStore((s) => s.stop);
   const { toggleMobile } = useSidebarStore();
+  // Scan sound is a billing control — only show it on the billing route.
+  const isBillingRoute = usePathname() === "/";
 
 
   useEffect(() => {
@@ -99,6 +103,7 @@ export default function TopBar() {
           <span className="text-xs font-medium tabular-nums opacity-95">{time || "—"}</span>
         </Badge>
         <HeldPill />
+        {isBillingRoute && <ScanSoundToggle />}
         <OnlineDot />
         <StockAlertBell />
         <ModeToggle className="text-muted-foreground hover:text-foreground hover:bg-muted" />

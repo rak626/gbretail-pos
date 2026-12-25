@@ -13,6 +13,8 @@ import { fetchCustomer, softDeleteCustomer, restoreCustomer, fetchOrders, fetchL
 import { useConfirm } from "@/components/confirm-dialog";
 import { toUserFacingError, errorAlert, type UserFacingError } from "@/lib/userFacingError";
 import { ErrorMessage } from "@/components/ui/error-message";
+import { Kbd } from "@/components/ui/kbd";
+import { isEditableTarget, isRemoveFromBillShortcut } from "@/lib/customerShortcuts";
 import { useOfflineBlock } from "@/hooks/useOfflineBlock";
 import { formatINR } from "@/lib/utils";
 import { generateReceiptHTML, printReceiptHTML } from "@/lib/print";
@@ -53,6 +55,8 @@ type DrawerProps = {
   customerId: string | null;
   onDeleted?: () => void;
   onUpdated?: () => void;
+  /** Detach the customer from the current bill without hiding the record. */
+  onRemoveFromBill?: () => void;
 };
 
 // inner components for overlay/popup positioned as right drawer
@@ -82,7 +86,7 @@ function DrawerContent({ className, children, ...props }: React.ComponentProps<t
   );
 }
 
-export default function CustomerDrawer({ open, onOpenChange, customerId, onDeleted, onUpdated }: DrawerProps) {
+export default function CustomerDrawer({ open, onOpenChange, customerId, onDeleted, onUpdated, onRemoveFromBill }: DrawerProps) {
   const { confirm, notify } = useConfirm();
   const { offline, block, reason } = useOfflineBlock(notify);
   const receiptShop = useReceiptShop();
@@ -217,6 +221,24 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
       load(customerId, ordersPage);
     }
   };
+
+  const removeFromBill = useCallback(() => {
+    if (!onRemoveFromBill) return;
+    onRemoveFromBill();
+    onOpenChange(false);
+  }, [onRemoveFromBill, onOpenChange]);
+
+  // Shift+Delete detaches the customer from the bill; text fields keep normal Delete behavior.
+  useEffect(() => {
+    if (!open || !onRemoveFromBill) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (editOpen || !isRemoveFromBillShortcut(e) || isEditableTarget(e.target)) return;
+      e.preventDefault();
+      removeFromBill();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, editOpen, onRemoveFromBill, removeFromBill]);
 
   if (!open) return null;
 
@@ -545,7 +567,20 @@ export default function CustomerDrawer({ open, onOpenChange, customerId, onDelet
               </div>
             </ScrollArea>
 
-            <div className="shrink-0 p-3 border-t bg-muted/20 flex gap-2">
+            <div className="shrink-0 p-3 border-t bg-muted/20 flex flex-wrap gap-2">
+              {onRemoveFromBill && (
+                <Button
+                  variant="ghost"
+                  className="h-9 gap-1 px-2 text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={removeFromBill}
+                  aria-label="Remove from bill"
+                  title="Remove from bill (Shift+Delete)"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  <span className="hidden sm:inline">Remove from bill</span>
+                  <Kbd className="hidden md:inline-flex">⇧ Del</Kbd>
+                </Button>
+              )}
               <Button variant="outline" className="flex-1 h-9 gap-1" onClick={() => onOpenChange(false)}>
                 <X className="w-4 h-4" /> Close
               </Button>

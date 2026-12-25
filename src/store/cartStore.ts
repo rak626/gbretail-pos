@@ -6,6 +6,46 @@ import { round2, roundBillTotal } from "@/lib/receipt/tax";
 
 export type { CartItem } from "@/types";
 
+/** Last line added, for scan feedback (beep/flash/aria-live). Not persisted. */
+export type LastAdded = {
+  seq: number;
+  index: number;
+  name: string;
+  quantity?: number;
+  weight?: number;
+};
+
+type ClearedSnapshot = {
+  items: CartItem[];
+  discount: number;
+  currentCustomer: CartState["currentCustomer"];
+  pickupOrder: PickupOrder | null;
+};
+
+/**
+ * Add a line, folding it into an existing line for the same SKU.
+ * Loose (weight-priced) and custom lines always stay separate.
+ * Returns the resulting list and the index of the added/merged line.
+ */
+function mergeAddedItem(items: CartItem[], item: CartItem): { items: CartItem[]; index: number } {
+  if (item.isCustom || !item.productId || item.weight != null) {
+    return { items: [...items, item], index: items.length };
+  }
+  const index = items.findIndex(
+    (existing) =>
+      !existing.isCustom &&
+      existing.productId === item.productId &&
+      existing.price === item.price &&
+      existing.weight == null
+  );
+  const existing = index === -1 ? undefined : items[index];
+  if (!existing) return { items: [...items, item], index: items.length };
+  const merged = [...items];
+  const quantity = (existing.quantity ?? 1) + (item.quantity ?? 1);
+  merged[index] = { ...existing, quantity, lineTotal: round2(existing.price * quantity) };
+  return { items: merged, index };
+}
+
 /** An online pickup order loaded for counter settlement — cart shows its frozen snapshot. */
 export type PickupOrder = {
   id: string;
@@ -34,13 +74,20 @@ interface CartState {
   productFreq: Record<string, number>;
   recentIds: string[];
   pickupOrder: PickupOrder | null;
+  /** Snapshot of the last cleared bill, for the Undo toast. Not persisted. */
+  lastCleared: ClearedSnapshot | null;
+  /** Last line added, for scan feedback. Not persisted. */
+  lastAdded: LastAdded;
 
   addItem: (item: CartItem) => void;
   removeItem: (index: number) => void;
+  /** Re-insert a removed line at its original index (Undo toast). */
+  restoreItem: (item: CartItem, index: number) => void;
   updateQty: (index: number, qty: number) => void;
   updateWeight: (index: number, weight: number) => void;
   applyDiscount: (amount: number) => void;
   clearCart: () => void;
+  undoClear: () => void;
   holdOrder: () => void;
   resumeOrder: (items: CartItem[]) => void;
   resumeOrderByIndex: (index: number) => void;
@@ -92,6 +139,8 @@ export const useCartStore = create<CartState>()(
       productFreq: {},
       recentIds: [],
       pickupOrder: null,
+      lastCleared: null,
+      lastAdded: { seq: 0, index: -1, name: "" },
 
       addItem: (item) =>
         set((state) => {
@@ -105,9 +154,19 @@ export const useCartStore = create<CartState>()(
               nextFreq = Object.fromEntries(entries.slice(0, PRODUCT.MAX_FREQ_KEYS));
             }
           }
+          const { items, index } = mergeAddedItem(state.items, item);
+          const line = items[index];
           return {
-            items: [...state.items, item],
+            items,
+            lastAdded: {
+              seq: state.lastAdded.seq + 1,
+              index,
+              name: line?.name ?? item.name,
+              quantity: line?.quantity,
+              weight: line?.weight,
+            },
             productFreq: nextFreq,
+            lastCleared: null,
             activeModal: null,
             looseItemModalOpen: false,
             customItemModalOpen: false,
@@ -121,6 +180,13 @@ export const useCartStore = create<CartState>()(
         set((state) => ({
           items: state.items.filter((_, i) => i !== index),
         })),
+
+      restoreItem: (item, index) =>
+        set((state) => {
+          const items = [...state.items];
+          items.splice(Math.min(Math.max(index, 0), items.length), 0, item);
+          return { items };
+        }),
 
       updateQty: (index, qty) =>
         set((state) => {
@@ -164,7 +230,11 @@ export const useCartStore = create<CartState>()(
       applyDiscount: (amount) => set({ discount: amount }),
 
       clearCart: () =>
-        set({
+        set((state) => ({
+          lastCleared:
+            state.items.length > 0
+              ? { items: state.items, discount: state.discount, currentCustomer: state.currentCustomer, pickupOrder: state.pickupOrder }
+              : state.lastCleared,
           items: [],
           discount: 0,
           currentCustomer: null,
@@ -175,6 +245,13 @@ export const useCartStore = create<CartState>()(
           paymentModalOpen: false,
           addCustomerModalOpen: false,
           printReceipt: false,
+        })),
+
+      undoClear: () =>
+        set((state) => {
+          if (!state.lastCleared) return {};
+          const { items, discount, currentCustomer, pickupOrder } = state.lastCleared;
+          return { items, discount, currentCustomer, pickupOrder, lastCleared: null };
         }),
 
       holdOrder: () =>
@@ -183,6 +260,7 @@ export const useCartStore = create<CartState>()(
           if (state.items.length === 0) return {};
           return {
             heldOrders: [...state.heldOrders, state.items],
+            lastCleared: null,
             items: [],
             discount: 0,
             currentCustomer: null,

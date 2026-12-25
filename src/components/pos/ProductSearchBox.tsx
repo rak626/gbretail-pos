@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback } from "react";
 import SearchBox, { SEARCH_MIN_CHARS } from "@/components/SearchBox";
 import { useProductSearch } from "@/hooks/useProductSearch";
 import { Badge } from "@/components/ui/badge";
@@ -19,10 +18,6 @@ const optionId = (idx: number) => `pos-hero-opt-${idx}`;
  * Enter-to-add. F2 focuses this box; focusing it empty shows recent items.
  */
 export default function ProductSearchBox() {
-  const refocus = useCallback(() => {
-    setTimeout(() => window.dispatchEvent(new CustomEvent("focus-search")), 60);
-  }, []);
-
   const {
     searchQuery,
     results,
@@ -39,7 +34,7 @@ export default function ProductSearchBox() {
     handleFocusSearch,
     showSuggestions,
     handleKeyDown,
-  } = useProductSearch({ onAdd: refocus });
+  } = useProductSearch();
 
   const hasQuery = searchQuery.trim().length >= SEARCH_MIN_CHARS;
   const showDropdown = show && (results.length > 0 || searching || hasQuery);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Clock3, Keyboard } from "lucide-react";
@@ -11,6 +12,7 @@ import UserMenu from "@/components/UserMenu";
 import CounterPicker from "@/components/CounterPicker";
 import ShopBadge from "@/components/ShopBadge";
 import HeldPill from "@/components/pos/HeldPill";
+import ScanSoundToggle from "@/components/pos/ScanSoundToggle";
 
 /**
  * Kiosk top strip — same status pills as the admin TopBar (clock, online,
@@ -20,6 +22,8 @@ export default function PosTopStrip() {
   const [time, setTime] = useState("");
   const startOnline = useOnlineStore((s) => s.start);
   const stopOnline = useOnlineStore((s) => s.stop);
+  // Scan sound is a billing control — only show it on the billing route.
+  const isBillingRoute = usePathname() === "/";
 
   useEffect(() => {
     startOnline();
@@ -48,6 +52,7 @@ export default function PosTopStrip() {
           <span className="text-xs font-medium tabular-nums opacity-95">{time || "—"}</span>
         </Badge>
         <HeldPill />
+        {isBillingRoute && <ScanSoundToggle />}
         <OnlineDot />
         <Button
           variant="ghost"

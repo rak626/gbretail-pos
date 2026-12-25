@@ -3,8 +3,31 @@
 import { useEffect, useCallback } from "react";
 import { SHORTCUTS, findShortcut, BLOCKED_KEYS } from "@/config/shortcuts.config";
 import { useCartStore } from "@/store/cartStore";
+import { clearCartWithUndo } from "@/lib/cartActions";
+
+/** Land on the active line's qty value (↑/↓ then move between lines). */
+function focusBillLine() {
+  const target =
+    document.querySelector<HTMLElement>('[data-bill-line][data-active="true"] [data-bill-value]') ??
+    document.querySelector<HTMLElement>("[data-bill-line] [data-bill-value]") ??
+    document.querySelector<HTMLElement>("[data-bill-line] button:not([disabled]), [data-bill-line] input");
+  target?.focus();
+}
 
 export function useKeyboardShortcuts() {
+  // Browsers reserve F6 (focus cycling / caret browsing): claim it in the
+  // capture phase so preventDefault runs before the browser default, even
+  // though the main handler below is bubble-phase. Alt+B is the alias for
+  // browsers that never deliver F6 to the page at all.
+  useEffect(() => {
+    const onCaptureKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "F6") return;
+      e.preventDefault();
+      if (!useCartStore.getState().paymentModalOpen) focusBillLine();
+    };
+    window.addEventListener("keydown", onCaptureKeyDown, true);
+    return () => window.removeEventListener("keydown", onCaptureKeyDown, true);
+  }, []);
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -16,6 +39,7 @@ export function useKeyboardShortcuts() {
 
       // F-keys work everywhere (even inside search) — this is what the POS UI advertises.
       // F2 = focus product search, F3 = select customer, F4 = hold,
+      // F6 / Alt+B = focus active bill line,
       // Shift+P = pickup orders (F5 deliberately unused — it's browser refresh),
       // F8 = clear, F9 = pay, ? = shortcut help.
       // NOTE: billing-only — this hook mounts solely in (pos)/page.
@@ -40,6 +64,11 @@ export function useKeyboardShortcuts() {
         s.holdOrder();
         return;
       }
+      if (e.key === "F6" || (e.altKey && e.code === "KeyB")) {
+        e.preventDefault();
+        focusBillLine();
+        return;
+      }
       // Shift+P opens pickup orders even from the search box (F-keys section
       // behavior) — F5 is avoided because it's the browser refresh key.
       if (e.shiftKey && e.code === "KeyP") {
@@ -51,8 +80,7 @@ export function useKeyboardShortcuts() {
         e.preventDefault();
         const s = useCartStore.getState();
         if (s.items.length === 0) return;
-        s.clearCart();
-        window.dispatchEvent(new CustomEvent("focus-search"));
+        clearCartWithUndo();
         return;
       }
       if (e.key === "F9") {
@@ -104,9 +132,6 @@ export function useKeyboardShortcuts() {
           // Payment modal lets user pick final method; hint it via event detail.
           window.dispatchEvent(new CustomEvent("open-payment", { detail: shortcut.label }));
           store.openPaymentModal();
-          break;
-        case "Refresh":
-          window.location.reload();
           break;
       }
     },

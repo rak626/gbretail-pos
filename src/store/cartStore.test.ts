@@ -44,6 +44,58 @@ function pickupOrder(): Order {
   };
 }
 
+describe("addItem", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("merges repeated scans of the same SKU into one line", () => {
+    useCartStore.getState().addItem(cartLine());
+    useCartStore.getState().addItem(cartLine());
+
+    const items = useCartStore.getState().items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ quantity: 2, lineTotal: 80 });
+  });
+
+  it("never merges loose lines", () => {
+    useCartStore.getState().addItem(cartLine({ is_loose: true, quantity: 0, weight: 0.5, lineTotal: 20 }));
+    useCartStore.getState().addItem(cartLine({ is_loose: true, quantity: 0, weight: 0.25, lineTotal: 10 }));
+
+    const items = useCartStore.getState().items;
+    expect(items).toHaveLength(2);
+    expect(items[0]).toMatchObject({ weight: 0.5, lineTotal: 20 });
+    expect(items[1]).toMatchObject({ weight: 0.25, lineTotal: 10 });
+  });
+
+  it("never merges custom lines", () => {
+    useCartStore.getState().addItem(cartLine({ productId: undefined, isCustom: true, unit: "job" }));
+    useCartStore.getState().addItem(cartLine({ productId: undefined, isCustom: true, unit: "job" }));
+
+    expect(useCartStore.getState().items).toHaveLength(2);
+  });
+});
+
+describe("updateQty", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("keeps untouched line identities so memoized rows skip re-rendering", () => {
+    useCartStore.getState().addItem(cartLine());
+    useCartStore.getState().addItem(cartLine({ productId: "p2", name: "Tea" }));
+    const before = useCartStore.getState().items;
+
+    useCartStore.getState().updateQty(0, 5);
+    const after = useCartStore.getState().items;
+
+    expect(after[0]).not.toBe(before[0]);
+    expect(after[1]).toBe(before[1]);
+  });
+});
+
 describe("updateQty / updateWeight rounding", () => {
   beforeEach(() => {
     useCartStore.getState().clearCart();
@@ -64,6 +116,43 @@ describe("updateQty / updateWeight rounding", () => {
     useCartStore.getState().updateWeight(0, 3);
 
     expect(useCartStore.getState().items[0]).toMatchObject({ weight: 3, lineTotal: 30.3 });
+  });
+});
+
+describe("clearCart undo", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [], lastCleared: null });
+  });
+
+  it("restores the cleared bill", () => {
+    useCartStore.getState().addItem(cartLine());
+    useCartStore.getState().applyDiscount(5);
+    useCartStore.getState().clearCart();
+    expect(useCartStore.getState().items).toHaveLength(0);
+
+    useCartStore.getState().undoClear();
+    expect(useCartStore.getState().items).toHaveLength(1);
+    expect(useCartStore.getState().discount).toBe(5);
+    expect(useCartStore.getState().lastCleared).toBeNull();
+  });
+});
+
+describe("removeItem undo", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("re-inserts a removed line at its original index", () => {
+    useCartStore.getState().addItem(cartLine({ productId: "a", name: "A" }));
+    useCartStore.getState().addItem(cartLine({ productId: "b", name: "B" }));
+    const removed = useCartStore.getState().items[0]!;
+    useCartStore.getState().removeItem(0);
+    expect(useCartStore.getState().items.map((i) => i.name)).toEqual(["B"]);
+
+    useCartStore.getState().restoreItem(removed, 0);
+    expect(useCartStore.getState().items.map((i) => i.name)).toEqual(["A", "B"]);
   });
 });
 

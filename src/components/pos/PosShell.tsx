@@ -10,7 +10,7 @@ import OfflineBanner from "@/components/OfflineBanner";
  */
 export default function PosShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="kiosk h-screen flex flex-col bg-muted/40">
+    <div className="kiosk flex h-dvh flex-col bg-muted/40">
       <PosTopStrip />
       <OfflineBanner />
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">{children}</div>

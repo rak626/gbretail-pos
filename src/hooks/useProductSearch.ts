@@ -13,7 +13,7 @@ import { SEARCH_MIN_CHARS } from "@/components/SearchBox";
  * Backs the inline hero SearchBar: instant local + debounced API search,
  * exact-barcode fast path, arrow navigation and Enter-to-add.
  */
-export function useProductSearch(opts?: { onAdd?: () => void }) {
+export function useProductSearch() {
   const { searchQuery, setSearchQuery, openLooseModal, addItem, recentIds } = useCartStore();
   const catalog = useCatalogStore((s) => s.products);
   const loadCatalog = useCatalogStore((s) => s.loadCatalog);
@@ -25,8 +25,6 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
   const [searching, setSearching] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const onAddRef = useRef(opts?.onAdd);
-  onAddRef.current = opts?.onAdd;
 
   const doSearchApi = useCallback(async (trimmed: string, local: Product[]) => {
     if (trimmed.startsWith(" ") || !trimmed || trimmed.length < SEARCH_MIN_CHARS) return;
@@ -58,7 +56,6 @@ export function useProductSearch(opts?: { onAdd?: () => void }) {
     setSearchQuery("");
     setResults([]);
     setShow(false);
-    onAddRef.current?.();
   }, [openLooseModal, addItem, setSearchQuery]);
 
   const handleImmediate = useCallback((v: string) => {

@@ -9,6 +9,8 @@ export type ToastRequest = {
   description?: string;
   category?: ErrorCategory | "success";
   durationMs?: number;
+  /** Optional inline action, e.g. Undo after a destructive change. */
+  action?: { label: string; onClick: () => void };
 };
 
 type ToastItem = ToastRequest & { id: number };
@@ -83,6 +85,18 @@ export function ToastViewport() {
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold">{toast.title}</p>
               {toast.description && <p className="mt-0.5 text-xs text-muted-foreground">{toast.description}</p>}
+              {toast.action && (
+                <button
+                  type="button"
+                  className="mt-1 text-xs font-semibold text-primary hover:underline"
+                  onClick={() => {
+                    toast.action?.onClick();
+                    dismiss(toast.id);
+                  }}
+                >
+                  {toast.action.label}
+                </button>
+              )}
             </div>
             <button
               type="button"
