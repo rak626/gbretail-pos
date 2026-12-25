@@ -137,7 +137,7 @@ describe("BillLine", () => {
     fireEvent.keyDown(value, { key: "5" });
 
     const input = screen.getByLabelText("Quantity of Sugar 1kg");
-    expect(input).toHaveValue(5);
+    expect(input).toHaveValue("5");
     fireEvent.change(input, { target: { value: "50" } });
     fireEvent.keyDown(input, { key: "Enter" });
 

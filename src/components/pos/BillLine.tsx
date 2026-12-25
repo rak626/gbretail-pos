@@ -216,7 +216,7 @@ export const BillLine = memo(function BillLine({
               {editingQty ? (
                 <input
                   autoFocus
-                  type="number"
+                  type="text"
                   inputMode="decimal"
                   value={qtyDraft}
                   onChange={(e) => setQtyDraft(e.target.value)}
