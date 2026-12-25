@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { round2 } from "@/lib/receipt/tax";
 
 export default function CustomItemModal() {
   const { customItemModalOpen, closeCustomModal, addItem } = useCartStore();
@@ -27,8 +28,10 @@ export default function CustomItemModal() {
       name: name.trim(),
       price,
       unit: quantityDesc || "pcs",
-      quantity: 1,
-      lineTotal: price * qty,
+      // The description may carry a multiplier ("2 kg"): it must land in
+      // quantity too, or the line charges qty × price while showing price × qty.
+      quantity: qty,
+      lineTotal: round2(price * qty),
       isCustom: true,
       costPrice: cost,
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLooseQty } from "./format";
+import { formatLooseQty, formatPriceCompact } from "./format";
 
 describe("formatLooseQty", () => {
   it("prints whole kilograms without decimals", () => {
@@ -27,5 +27,22 @@ describe("formatLooseQty", () => {
     expect(formatLooseQty()).toBe("0 g");
     expect(formatLooseQty(0)).toBe("0 g");
     expect(formatLooseQty(-1)).toBe("0 g");
+  });
+});
+
+describe("formatPriceCompact", () => {
+  it("drops decimals for whole rupees", () => {
+    expect(formatPriceCompact(260)).toBe("₹260");
+    expect(formatPriceCompact(1200)).toBe("₹1,200");
+  });
+
+  it("keeps paise", () => {
+    expect(formatPriceCompact(485.36)).toBe("₹485.36");
+    expect(formatPriceCompact("120.5")).toBe("₹120.50");
+  });
+
+  it("coerces empty values to zero", () => {
+    expect(formatPriceCompact(null)).toBe("₹0");
+    expect(formatPriceCompact(undefined)).toBe("₹0");
   });
 });

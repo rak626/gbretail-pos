@@ -1,26 +1,11 @@
 "use client";
 
-import { formatINR } from "@/lib/format";
-import { isLowStock, isOutOfStock } from "@/lib/stock";
+import { formatLooseQty, formatPriceCompact } from "@/lib/format";
+import { isLowStock, isOutOfStock, sellPriceOf } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import { Kbd } from "@/components/ui/kbd";
 import type { Product } from "@/types";
 import { Plus } from "lucide-react";
-
-const CATEGORY_DOT: Record<string, string> = {
-  Staples: "bg-primary",
-  "Loose Items": "bg-primary",
-  Packaged: "bg-blue-500",
-  Snacks: "bg-amber-500",
-  Dairy: "bg-sky-500",
-  Vegetables: "bg-emerald-500",
-  Spices: "bg-orange-500",
-};
-
-function dotFor(category?: string | null) {
-  if (!category) return "bg-muted-foreground";
-  return CATEGORY_DOT[category] ?? "bg-violet-500";
-}
 
 type Props = {
   product: Product;
@@ -30,15 +15,28 @@ type Props = {
 };
 
 /**
- * Fatigue-free product tile: big tap target, scannable price,
- * category dot + stock dot, full-card tap adds to cart.
- * A real <button> so Enter/Space and screen readers work for free.
+ * Product tile: whole card is one tap target. Name gets two lines with the
+ * price beside it, and stock only appears when it matters (low or out) so a
+ * healthy catalog stays quiet.
  */
 export default function PosProductCard({ product: p, onAdd, quickKey }: Props) {
   const out = isOutOfStock(p);
   const low = !out && isLowStock(p);
-  const price = p.price || p.rate_per_kg || 0;
-  const label = `${p.name}, ${formatINR(price)}${p.is_loose ? " per kg" : ""}${out ? ", out of stock" : ""}`;
+  const price = sellPriceOf(p);
+  const unitText = p.is_loose
+    ? "per kg"
+    : p.unit && !/^(pc|pcs|pcs\.)$/i.test(p.unit)
+      ? `per ${p.unit}`
+      : "";
+  const stockLabel =
+    typeof p.stockQuantity === "number"
+      ? p.is_loose
+        ? `${formatLooseQty(p.stockQuantity)} left`
+        : `${p.stockQuantity} left`
+      : "";
+  const label = [p.name, formatPriceCompact(price), unitText, out ? "out of stock" : low ? stockLabel : ""]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <button
@@ -47,46 +45,49 @@ export default function PosProductCard({ product: p, onAdd, quickKey }: Props) {
       disabled={out}
       aria-label={label}
       aria-keyshortcuts={quickKey ? String(quickKey) : undefined}
+      title={p.name}
       className={cn(
-        "group flex h-full w-full flex-col justify-between gap-2 rounded-2xl border bg-card p-3.5 text-left text-card-foreground shadow-xs transition-all",
-        "hover:border-primary/40 hover:-translate-y-px active:translate-y-0 active:scale-[0.98]",
+        "group flex h-full w-full flex-col rounded-card border border-border/60 bg-surface-raised p-3 text-left text-card-foreground shadow-xs transition-all duration-150",
+        "hover:border-primary/40 hover:shadow-sm active:scale-[0.99]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        out ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+        out ? "cursor-not-allowed opacity-50" : "cursor-pointer"
       )}
     >
-      <div className="flex min-w-0 items-start gap-2">
-        <span className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", dotFor(p.category))} />
-        <div className="min-h-[40px] flex-1 line-clamp-2 text-[15px] font-semibold leading-snug">{p.name}</div>
-        {quickKey != null && (
-          <Kbd className="mt-0.5 shrink-0" aria-hidden>
+      <div className="flex items-start justify-between gap-2">
+        {quickKey != null ? (
+          <Kbd className="h-5 min-w-5 justify-center px-1 text-[10px]" aria-hidden>
             {quickKey}
           </Kbd>
+        ) : (
+          <span />
         )}
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary">
-          <Plus className="h-5 w-5" />
+        <span
+          aria-hidden
+          className={cn(
+            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-primary/20 bg-primary/10 text-primary transition-colors",
+            !out && "group-hover:bg-primary group-hover:text-primary-foreground"
+          )}
+        >
+          <Plus className="h-4 w-4" />
         </span>
       </div>
-      <div className="flex items-center gap-2 pl-4">
-        <span className="text-[18px] font-extrabold tabular-nums tracking-tight">{formatINR(price)}</span>
-        {p.is_loose && <span className="text-[12px] font-semibold text-muted-foreground">/kg</span>}
-        {out && (
-          <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-destructive">
-            <span className="h-1.5 w-1.5 rounded-full bg-destructive" /> Out
-            {typeof p.stockQuantity === "number" ? ` • ${p.stockQuantity}` : ""}
+
+      <div className="mt-1 flex items-start justify-between gap-2">
+        <div className="line-clamp-2 min-h-[2.5rem] min-w-0 text-[13px] font-medium leading-snug">{p.name}</div>
+        <span className="shrink-0 text-[15px] font-semibold tabular-nums tracking-tight">
+          {formatPriceCompact(price)}
+        </span>
+      </div>
+      {unitText && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{unitText}</div>}
+
+      <div className="mt-auto flex items-center pt-2">
+        {out ? (
+          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-semibold text-destructive">Out</span>
+        ) : low ? (
+          <span className="whitespace-nowrap rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-semibold text-warning-foreground">
+            {stockLabel || "Low"}
           </span>
-        )}
-        {low && (
-          <span className="ml-auto flex items-center gap-1 text-[11px] font-bold text-amber-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" /> Low
-            {typeof p.stockQuantity === "number" ? ` • ${p.stockQuantity} left` : ""}
-          </span>
-        )}
-        {!out && !low && typeof p.stockQuantity === "number" && (
-          <span className="ml-auto text-[11px] font-medium tabular-nums text-muted-foreground">
-            {p.stockQuantity} left
-          </span>
-        )}
-        {!out && !low && p.stockQuantity == null && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
+        ) : null}
       </div>
     </button>
   );

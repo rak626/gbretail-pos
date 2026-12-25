@@ -44,8 +44,6 @@ export default function HeldBillsDialog() {
     (idx: number) => {
       resumeOrderByIndex(idx);
       setOpen(false);
-      // Return focus to scan so the cashier keeps billing without a mouse.
-      setTimeout(() => window.dispatchEvent(new CustomEvent("focus-search")), 60);
     },
     [resumeOrderByIndex]
   );

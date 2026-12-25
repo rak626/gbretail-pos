@@ -5,9 +5,10 @@ import PosProductCard from "./PosProductCard";
 import { getVisibleRange } from "@/lib/virtualGrid";
 import type { Product } from "@/types";
 
-const GAP = 10;
-const ROW_HEIGHT = 112;
-const MIN_COLUMN_WIDTH = 180;
+const GAP = 12;
+const ROW_HEIGHT = 136;
+// 200px keeps three tiles per row at 1280px (720p) once the bill rail is docked.
+const MIN_COLUMN_WIDTH = 200;
 
 type Props = {
   products: Product[];

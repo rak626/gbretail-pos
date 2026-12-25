@@ -7,6 +7,7 @@ import { useOnlineStore } from "@/store/onlineStore";
 import { createOrder, settleOrder, fetchOrder, ApiError } from "@/lib/api";
 import { errorMessage } from "@/lib/userFacingError";
 import { billRoundOff, round2 } from "@/lib/receipt/tax";
+import { toCheckoutOrderItem } from "@/lib/checkout";
 import { derivePayments } from "@/lib/receipt/payments";
 import { formatINR } from "@/lib/utils";
 import { showToast } from "@/components/toast";
@@ -125,29 +126,11 @@ export function useCheckout() {
     completeSale();
   };
 
-  // Cart item ids are shop-product ids. Send them as shopProductId; FEFO batch
-  // selection stays server-side so the client never guesses a batch.
-  const buildOrderItems = (): CheckoutOrderItem[] =>
-    items.map((item) => {
-      // The backend recomputes lineTotal = price × units and rejects drift.
-      // Persisted carts can hold stale lines, so send the backend's own math.
-      const units = item.weight && item.weight > 0 ? item.weight : item.quantity;
-      const lineTotal = !item.isCustom && units && units > 0 ? Math.round(item.price * units * 100) / 100 : item.lineTotal;
-      return {
-        shopProductId: item.isCustom ? null : (item.productId ?? null),
-        name: item.name,
-        price: item.price,
-        unit: item.unit || "pcs",
-        // Loose lines carry quantity 0 + weight; send null quantity so the
-        // backend derives units from weight instead of rejecting 0.
-        quantity: item.weight ? null : (item.quantity ?? null),
-        weight: item.weight ?? null,
-        lineTotal,
-        isCustom: item.isCustom,
-        costPrice: item.costPrice ?? null,
-        category: item.category ?? null,
-      };
-    });
+  // Cart item ids are shop-product ids; FEFO batch selection stays server-side
+  // so the client never guesses a batch. toCheckoutOrderItem rebuilds every
+  // lineTotal with the backend's exact math, so stale or legacy cart lines can
+  // never trip its drift validation.
+  const buildOrderItems = (): CheckoutOrderItem[] => items.map(toCheckoutOrderItem);
 
   const saveOrder = async (
     paymentMethod: PaymentMethod,

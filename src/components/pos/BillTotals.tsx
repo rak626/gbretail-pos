@@ -30,12 +30,16 @@ export function BillTotals() {
   const gstTax = gstActive ? computeGst(grand, gstRate).tax : 0;
   const count = items.reduce((n, item) => n + (item.weight ? 1 : item.quantity || 1), 0);
 
+  // An empty bill shows the empty state in the list; a ₹0.00 totals block
+  // underneath it is just chrome eating the space items will need.
+  if (items.length === 0) return null;
+
   return (
-    <div className="shrink-0 border-t bg-surface-panel px-3 py-2">
+    <div className="shrink-0 border-t bg-surface-panel px-3 py-2 [@media(max-height:768px)]:py-1">
       <dl className="space-y-0.5 text-meta text-muted-foreground">
         <Row label={`Subtotal · ${count} ${count === 1 ? "item" : "items"}`} value={formatINR(subtotal)} />
         {discount > 0 && <Row label="Discount" value={`−${formatINR(discount)}`} tone="primary" />}
-        {gstActive && <Row label={`GST (${gstRate}% incl.)`} value={formatINR(gstTax)} />}
+        {gstActive && <Row label={`GST (${gstRate}% incl. in total)`} value={formatINR(gstTax)} />}
         {roundOff !== 0 && (
           <Row label="Round-off" value={`${roundOff > 0 ? "+" : "−"}${formatINR(Math.abs(roundOff))}`} />
         )}

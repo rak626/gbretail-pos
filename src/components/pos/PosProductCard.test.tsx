@@ -49,4 +49,36 @@ describe("PosProductCard", () => {
     fireEvent.click(tile);
     expect(onAdd).not.toHaveBeenCalled();
   });
+
+  it("stays quiet when stock is healthy", () => {
+    render(<PosProductCard product={product({ stockQuantity: 50 })} onAdd={vi.fn()} />);
+
+    expect(screen.queryByText(/left/)).not.toBeInTheDocument();
+    expect(screen.getByText("₹40")).toBeInTheDocument();
+  });
+
+  it("shows a low-stock pill with the remaining count", () => {
+    render(<PosProductCard product={product({ stockQuantity: 8 })} onAdd={vi.fn()} />);
+
+    expect(screen.getByText("8 left")).toBeInTheDocument();
+  });
+
+  it("formats loose stock and the per-kg rate", () => {
+    render(
+      <PosProductCard
+        product={product({ is_loose: true, price: undefined, rate_per_kg: 120, stockQuantity: 8.5, unit: "kg" })}
+        onAdd={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("per kg")).toBeInTheDocument();
+    expect(screen.getByText("₹120")).toBeInTheDocument();
+    expect(screen.getByText("8.5 kg left")).toBeInTheDocument();
+  });
+
+  it("keeps the full name available when the tile truncates it", () => {
+    render(<PosProductCard product={product({ name: "Baby Lotion - FreshFarm" })} onAdd={vi.fn()} />);
+
+    expect(screen.getByRole("button")).toHaveAttribute("title", "Baby Lotion - FreshFarm");
+  });
 });

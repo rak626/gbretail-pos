@@ -53,7 +53,7 @@ export function PickupOrderButton() {
       <Button
         variant="outline"
         onClick={() => setOpen(true)}
-        className="h-full min-h-11 w-full rounded-2xl gap-1.5 px-2 text-xs font-semibold"
+        className="h-full min-h-11 w-full rounded-card gap-1.5 px-2 text-meta font-semibold"
         title="Find an online pickup order by ID or phone (Shift+P)"
       >
         <PackageSearch className="w-4 h-4" /> Pickup

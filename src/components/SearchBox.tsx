@@ -39,7 +39,6 @@ type SearchBoxProps = {
   combobox?: ComboboxA11y;
   inputRef?: React.RefObject<HTMLInputElement | null>;
   disabled?: boolean;
-  autoFocus?: boolean;
   variant?: "card" | "plain";
   size?: "default" | "hero";
   /** Lifts the hero box while its results dropdown is open. */
@@ -63,7 +62,6 @@ export default function SearchBox({
   combobox,
   inputRef: externalRef,
   disabled,
-  autoFocus,
   variant = "card",
   size = "default",
   elevated = false,
@@ -229,7 +227,6 @@ export default function SearchBox({
               : "flex-1 border-0 shadow-none focus-visible:ring-0 h-7 !min-h-0 !min-w-0 text-sm"
           }
           disabled={disabled}
-          autoFocus={autoFocus}
           role={combobox ? "combobox" : undefined}
           aria-autocomplete={combobox ? "list" : undefined}
           aria-expanded={combobox ? combobox.expanded : undefined}

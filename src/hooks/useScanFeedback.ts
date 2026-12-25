@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCartStore } from "@/store/cartStore";
 import { formatLooseQty } from "@/lib/format";
-import { isScanMuted, playScanBeep, setScanMuted } from "@/lib/scanFeedback";
+import { playScanBeep } from "@/lib/scanFeedback";
 
 const FLASH_MS = 650;
 
@@ -11,12 +11,9 @@ const FLASH_MS = 650;
  */
 export function useScanFeedback() {
   const lastAdded = useCartStore((s) => s.lastAdded);
-  const [muted, setMuted] = useState(false);
   const [flashIndex, setFlashIndex] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const seen = useRef(0);
-
-  useEffect(() => setMuted(isScanMuted()), []);
 
   useEffect(() => {
     if (lastAdded.seq === 0 || lastAdded.seq === seen.current) return;
@@ -34,13 +31,5 @@ export function useScanFeedback() {
     return () => clearTimeout(timer);
   }, [lastAdded]);
 
-  const toggleMuted = useCallback(() => {
-    setMuted((current) => {
-      const next = !current;
-      setScanMuted(next);
-      return next;
-    });
-  }, []);
-
-  return { flashIndex, announcement, muted, toggleMuted };
+  return { flashIndex, announcement };
 }

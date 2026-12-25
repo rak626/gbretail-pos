@@ -18,6 +18,14 @@ export function formatINR(amount: number | string | null | undefined, opts?: { c
   return raw;
 }
 
+/** Dense price label: whole rupees drop the decimals (₹260), paise are kept (₹485.36). */
+export function formatPriceCompact(amount: number | string | null | undefined): string {
+  const n = Number(amount);
+  const value = isFinite(n) ? n : 0;
+  if (Number.isInteger(value)) return `₹${value.toLocaleString(CURRENCY.LOCALE)}`;
+  return inrFormatter.format(value);
+}
+
 /** Alias for receipt printing (always 2 decimals) */
 export function formatINRReceipt(amount: number | string | null | undefined): string {
   const n = Number(amount);

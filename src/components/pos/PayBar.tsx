@@ -20,7 +20,6 @@ export function PayBar() {
   const holdOrder = useCartStore((s) => s.holdOrder);
   const openCustomModal = useCartStore((s) => s.openCustomModal);
   const openPaymentModal = useCartStore((s) => s.openPaymentModal);
-  const calculateGrandTotal = useCartStore((s) => s.calculateGrandTotal);
   const pickupOrder = useCartStore((s) => s.pickupOrder);
 
   const [discountOpen, setDiscountOpen] = useState(false);
@@ -33,7 +32,6 @@ export function PayBar() {
     return () => window.removeEventListener("focus-discount", openDiscount);
   }, []);
 
-  const grand = calculateGrandTotal();
   const empty = items.length === 0;
 
   const apply = () => {
@@ -44,7 +42,7 @@ export function PayBar() {
   };
 
   return (
-    <div className="shrink-0 space-y-2 border-t bg-surface-panel px-3 pb-3 pt-2">
+    <div className="shrink-0 space-y-2 border-t bg-surface-panel px-3 pb-3 pt-2 [@media(max-height:768px)]:space-y-1.5 [@media(max-height:768px)]:pb-2 [@media(max-height:768px)]:pt-1.5">
       {!pickupOrder && (
         <div className="grid grid-cols-3 gap-2">
           <Popover open={discountOpen} onOpenChange={setDiscountOpen}>
@@ -58,6 +56,7 @@ export function PayBar() {
               }
             >
               <BadgePercent className="size-4" /> Discount
+              {discount > 0 && <span className="font-bold text-primary">−{formatINR(discount)}</span>}
             </PopoverTrigger>
             <PopoverContent align="start" side="top" sideOffset={8} className="w-64 gap-3 rounded-card">
               <div className="space-y-0.5">
@@ -124,10 +123,10 @@ export function PayBar() {
       <Button
         onClick={openPaymentModal}
         disabled={empty}
-        className="h-16 w-full gap-2 rounded-card text-section font-bold"
+        className="h-14 w-full gap-2 rounded-card text-section font-bold [@media(max-height:768px)]:h-12"
         title={empty ? "Add items to pay" : "Pay (F9)"}
       >
-        {empty ? "Add items to pay" : pickupOrder ? `Collect ${formatINR(grand)}` : `Pay ${formatINR(grand)}`}
+        {empty ? "Add items to pay" : pickupOrder ? "Collect" : "Pay"}
         {!empty && (
           <Kbd className="ml-1 border-primary-foreground/30 bg-primary-foreground/15 text-primary-foreground">F9</Kbd>
         )}
