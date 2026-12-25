@@ -1,4 +1,7 @@
 # Never upload local env files. Next inlines NEXT_PUBLIC_* at build time, so a
 # developer's .env pointing at localhost would silently break the deployed POS.
+# Only *.local overrides (and the root .env) are excluded: tracked files like
+# .env.development must upload, or the Vercel builder fails with ENOENT when
+# tracing the prebuilt output.
 .env
-.env.*
+.env*.local
