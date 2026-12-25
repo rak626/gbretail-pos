@@ -361,7 +361,7 @@ export default function LedgerPage() {
                     {k === "overdue" && stats.overdue.count > 0 && <span className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${filter === k ? "bg-white text-destructive" : "bg-destructive text-white"}`}>{stats.overdue.count}</span>}
                   </Button>
                 ))}
-                <div className="flex-1 min-w-[12px]" />
+                <div className="flex-1 min-w-3" />
               </div>
               <div className="flex gap-2">
                 <SearchBox placeholder="Search customer by name or phone..." leftIcon={<Search className="w-4 h-4" />} value={search} onValueChange={handleSearchImmediate} onSearch={handleSearchDebounced} onClear={handleClearSearch} onFocusSearch={(q) => { const t = q.trim(); if (t && t.length >= 2) handleSearchDebounced(t); }} inputRef={searchRef} variant="plain" />
@@ -422,10 +422,10 @@ export default function LedgerPage() {
                           return d.getTime() === t.getTime();
                         })();
                         return (
-                          <TableRow key={e.id} className={`h-[56px] ${isDueToday ? "bg-amber-50/70 dark:bg-amber-950/20 hover:bg-amber-50" : isOverdue ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-muted/40"}`}>
+                          <TableRow key={e.id} className={`h-14 ${isDueToday ? "bg-amber-50/70 dark:bg-amber-950/20 hover:bg-amber-50" : isOverdue ? "bg-destructive/5 hover:bg-destructive/10" : "hover:bg-muted/40"}`}>
                             <TableCell className="py-2">
                               <div className="font-semibold text-sm leading-tight flex items-center gap-1.5">
-                                <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> <span className="truncate max-w-[150px]">{e.customer.name}</span>
+                                <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" /> <span className="truncate max-w-37.5">{e.customer.name}</span>
                                 {e.order?.orderNumber && <span className="hidden sm:inline text-[10px] px-1 py-0.5 rounded bg-muted border font-mono">{e.order.orderNumber.slice(0, 12)}</span>}
                               </div>
                               <div className="text-xs text-muted-foreground flex items-center gap-2 mt-0.5">
@@ -436,7 +436,7 @@ export default function LedgerPage() {
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="font-black text-sm">{formatINR(e.amount)}</div>
-                              {e.note && <div className="text-[11px] text-muted-foreground truncate max-w-[120px] ml-auto">{e.note}</div>}
+                              {e.note && <div className="text-[11px] text-muted-foreground truncate max-w-30 ml-auto">{e.note}</div>}
                             </TableCell>
                             <TableCell className="hidden sm:table-cell">
                               <Badge variant="outline" className="text-xs font-mono">{e.creditDays}d</Badge>
@@ -476,7 +476,7 @@ export default function LedgerPage() {
 
       {/* Add Khata Dialog — very simple */}
       <Dialog open={addOpen} onOpenChange={(v) => !v && setAddOpen(false)}>
-        <DialogContent className="sm:max-w-[480px] p-0 gap-0 overflow-hidden">
+        <DialogContent className="sm:max-w-120 p-0 gap-0 overflow-hidden">
           <DialogHeader className="p-5 pb-3">
             <DialogTitle className="text-sm flex items-center gap-2"><BookOpen className="w-4 h-4 text-primary" /> Add Khata — manual credit</DialogTitle>
           </DialogHeader>
@@ -509,7 +509,7 @@ export default function LedgerPage() {
                       inputRef={custInputRef}
                     />
                   </PopoverTrigger>
-                  <PopoverContent className="w-[var(--anchor-width)] p-0" align="start" sideOffset={6}>
+                  <PopoverContent className="w-(--anchor-width) p-0" align="start" sideOffset={6}>
                     <Command shouldFilter={false} className="rounded-lg">
                       <CommandList>
                         {custResults.length > 0 ? (
@@ -583,7 +583,7 @@ export default function LedgerPage() {
           </div>
           <DialogFooter className="p-4 gap-3 sm:justify-end">
             <Button variant="outline" onClick={() => setAddOpen(false)} disabled={saving} className="h-9 px-6">Cancel</Button>
-            <Button onClick={handleCreate} disabled={saving || offline} title={offline ? reason : undefined} className="bg-primary hover:bg-primary/90 text-white h-9 px-6 min-w-[140px]">
+            <Button onClick={handleCreate} disabled={saving || offline} title={offline ? reason : undefined} className="bg-primary hover:bg-primary/90 text-white h-9 px-6 min-w-35">
               {saving ? "Adding..." : `Add ${amountStr ? formatINR(parseFloat(amountStr) || 0) : "Khata"}`}
             </Button>
           </DialogFooter>
