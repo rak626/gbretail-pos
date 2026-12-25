@@ -2,6 +2,19 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useCartStore } from "./cartStore";
 import type { CartItem, Order } from "@/types";
 
+function cartLine(overrides: Partial<CartItem> = {}): CartItem {
+  return {
+    productId: "p1",
+    name: "Sugar",
+    price: 40,
+    unit: "pcs",
+    quantity: 1,
+    lineTotal: 40,
+    isCustom: false,
+    ...overrides,
+  };
+}
+
 function pickupOrder(): Order {
   return {
     id: "ord-online-1",
@@ -28,19 +41,6 @@ function pickupOrder(): Order {
         category: "Grains",
       },
     ],
-  };
-}
-
-function cartLine(overrides: Partial<CartItem> = {}): CartItem {
-  return {
-    productId: "p1",
-    name: "Sugar",
-    price: 40,
-    unit: "pcs",
-    quantity: 1,
-    lineTotal: 40,
-    isCustom: false,
-    ...overrides,
   };
 }
 
@@ -93,6 +93,29 @@ describe("updateQty", () => {
 
     expect(after[0]).not.toBe(before[0]);
     expect(after[1]).toBe(before[1]);
+  });
+});
+
+describe("updateQty / updateWeight rounding", () => {
+  beforeEach(() => {
+    useCartStore.getState().clearCart();
+    useCartStore.setState({ items: [] });
+  });
+
+  it("rounds qty lineTotal to paise for fractional prices", () => {
+    useCartStore.getState().addItem(cartLine({ price: 19.99, lineTotal: 19.99 }));
+
+    useCartStore.getState().updateQty(0, 3);
+
+    expect(useCartStore.getState().items[0]?.lineTotal).toBe(59.97);
+  });
+
+  it("rounds weight lineTotal to paise", () => {
+    useCartStore.getState().addItem(cartLine({ price: 10.1, lineTotal: 10.1 }));
+
+    useCartStore.getState().updateWeight(0, 3);
+
+    expect(useCartStore.getState().items[0]).toMatchObject({ weight: 3, lineTotal: 30.3 });
   });
 });
 

@@ -200,7 +200,7 @@ export const useCartStore = create<CartState>()(
               ...items[index],
               quantity: qty,
               weight: undefined,
-              lineTotal: items[index].price * qty,
+              lineTotal: round2(items[index].price * qty),
             };
           }
           return { items };
@@ -221,7 +221,7 @@ export const useCartStore = create<CartState>()(
               ...items[index],
               weight,
               quantity: 0,
-              lineTotal: weight * rate,
+              lineTotal: round2(weight * rate),
             };
           }
           return { items };
