@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { Product, CartItem, Order } from "@/types";
 import { PRODUCT } from "@/config/constants";
-import { roundBillTotal } from "@/lib/receipt/tax";
+import { round2, roundBillTotal } from "@/lib/receipt/tax";
 
 export type { CartItem } from "@/types";
 
@@ -134,7 +134,7 @@ export const useCartStore = create<CartState>()(
               ...items[index],
               quantity: qty,
               weight: undefined,
-              lineTotal: items[index].price * qty,
+              lineTotal: round2(items[index].price * qty),
             };
           }
           return { items };
@@ -155,7 +155,7 @@ export const useCartStore = create<CartState>()(
               ...items[index],
               weight,
               quantity: 0,
-              lineTotal: weight * rate,
+              lineTotal: round2(weight * rate),
             };
           }
           return { items };
